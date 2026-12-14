@@ -10,31 +10,26 @@ import {
   IconButton,
   List,
   Portal,
-  SegmentedButtons,
   Snackbar,
   Text,
-  TextInput,
   useTheme,
 } from 'react-native-paper';
 
 import { ConfirmDialog, TextPromptDialog } from '@/components/dialogs';
+import { InviteMemberList } from '@/components/invite-member-list';
 import { Screen } from '@/components/screen';
 import { SelectDialog } from '@/components/select-dialog';
 import {
   errorCode,
-  INVITE_ROLES,
   ROLES,
   useCancelInvite,
   useCookbookDetail,
   useCookbookInvites,
   useDeleteCookbook,
-  useInvite,
   useRemoveMember,
   useRenameCookbook,
   useSetMemberRole,
-  type Role,
 } from '@/hooks/use-cookbook-admin';
-import { EMAIL, inviteErrorKey, useInviteUser } from '@/hooks/use-invite-user';
 import { useT } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 
@@ -59,8 +54,6 @@ export default function CookbookScreen() {
 
   const rename = useRenameCookbook();
   const remove = useDeleteCookbook();
-  const invite = useInvite();
-  const inviteUser = useInviteUser();
   const cancelInvite = useCancelInvite();
   const setRole = useSetMemberRole();
   const removeMember = useRemoveMember();
@@ -69,9 +62,6 @@ export default function CookbookScreen() {
   const [roleFor, setRoleFor] = useState<Member | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [pendingError, setPendingError] = useState<string | null>(null);
-  const [email, setEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<Role>('editor');
-  const [inviteError, setInviteError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const explain = (error: unknown) =>
@@ -94,32 +84,6 @@ export default function CookbookScreen() {
 
   const cookbook = detail.data;
   const memberName = (m: Member) => m.display_name || m.email || '?';
-
-  const sendInvite = async () => {
-    const address = email.trim().toLowerCase();
-    setInviteError(null);
-    if (!EMAIL.test(address)) return setInviteError(t('cookbook.email_invalid'));
-    if (address === session?.user.email?.toLowerCase()) return setInviteError(t('cookbook.cannot_invite_self'));
-    if (cookbook.members.some((m) => m.email === address)) return setInviteError(t('cookbook.already_member'));
-    let alreadyInvited = false;
-    try {
-      await invite.mutateAsync({ cookbookId: cookbook.id, email: address, role: inviteRole });
-    } catch (error) {
-      if (errorCode(error) !== '23505') return setInviteError(t('common.error'));
-      alreadyInvited = true;
-    }
-
-    // Someone without an account also needs the registration e-mail. Inviting an
-    // open invite again re-sends it.
-    try {
-      const status = await inviteUser.mutateAsync(address);
-      if (status === 'registered' && alreadyInvited) return setInviteError(t('cookbook.already_invited'));
-      setEmail('');
-      setMessage(t(status === 'invited' ? 'invite.sent' : 'cookbook.invite_sent', { email: address }));
-    } catch (error) {
-      setInviteError(t(inviteErrorKey(error)));
-    }
-  };
 
   const confirmPending = async () => {
     if (!pending) return;
@@ -192,35 +156,10 @@ export default function CookbookScreen() {
       {isOwner && (
         <Card mode="outlined">
           <Card.Title title={t('cookbook.invite')} titleVariant="titleMedium" />
-          <Card.Content style={styles.gap}>
-            <TextInput
-              mode="outlined"
-              label={t('cookbook.invite_email')}
-              value={email}
-              onChangeText={setEmail}
-              onSubmitEditing={sendInvite}
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              error={!!inviteError}
-            />
-            {inviteError && <HelperText type="error">{inviteError}</HelperText>}
-            <SegmentedButtons
-              value={inviteRole}
-              onValueChange={(v) => setInviteRole(v as Role)}
-              buttons={INVITE_ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))}
-            />
-            <HelperText type="info">{t('cookbook.invite_hint')}</HelperText>
-            <Button
-              mode="contained"
-              icon="send"
-              style={styles.end}
-              onPress={sendInvite}
-              loading={invite.isPending || inviteUser.isPending}
-              disabled={invite.isPending || inviteUser.isPending || !email.trim()}>
-              {t('cookbook.invite')}
-            </Button>
-          </Card.Content>
+          <InviteMemberList
+            cookbookId={cookbook.id}
+            onInvited={(name) => setMessage(t('cookbook.user_invited', { name }))}
+          />
 
           {(invites.data?.length ?? 0) > 0 && (
             // A View, not a Fragment: Card passes an `index` prop to its children.
@@ -335,7 +274,5 @@ const styles = StyleSheet.create({
   loading: { padding: 24 },
   header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   headerText: { flex: 1, minWidth: 200, gap: 2 },
-  gap: { gap: 8 },
-  end: { alignSelf: 'flex-end' },
   danger: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 24 },
 });

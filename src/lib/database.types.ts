@@ -238,6 +238,11 @@ isOneToOne: false
 "has_cookbook_role":
 { Args: { "p_cookbook_id": string,"p_roles"?: (string)[] }; Returns: boolean
                            },
+"invitable_users":
+{ Args: { "p_cookbook_id": string }; Returns: {
+              "display_name": string,"email": string,"user_id": string
+            }[]
+                           },
 "my_pending_invites":
 { Args: Record<PropertyKey, never>; Returns: {
               "cookbook_id": string,"cookbook_name": string,"created_at": string,"id": string,"invited_by_email": string,"role": string

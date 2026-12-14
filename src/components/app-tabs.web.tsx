@@ -8,14 +8,16 @@ import {
 } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text, useTheme } from 'react-native-paper';
+import { Badge, Text, useTheme } from 'react-native-paper';
 
+import { useMyInvites } from '@/hooks/use-cookbook-admin';
 import { useT } from '@/i18n/i18n';
 import { MaxContentWidth } from '@/lib/theme';
 
 // Web navigation: a top bar with the brand and the three sections.
 export default function AppTabs() {
   const t = useT();
+  const invites = useMyInvites().data?.length ?? 0;
 
   return (
     <Tabs>
@@ -28,7 +30,7 @@ export default function AppTabs() {
             <TabButton>{t('tab.inspiration')}</TabButton>
           </TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild>
-            <TabButton>{t('tab.settings')}</TabButton>
+            <TabButton badge={invites}>{t('tab.settings')}</TabButton>
           </TabTrigger>
         </TopBar>
       </TabList>
@@ -60,9 +62,9 @@ function TopBar({ children, style: _style, ...props }: TabListProps) {
 }
 
 type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'>;
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & { badge?: number };
 
-function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+function TabButton({ children, isFocused, badge, ...props }: TabButtonProps) {
   const theme = useTheme();
   return (
     <Pressable
@@ -77,6 +79,7 @@ function TabButton({ children, isFocused, ...props }: TabButtonProps) {
         style={{ color: isFocused ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant }}>
         {children}
       </Text>
+      {!!badge && <Badge size={18}>{badge}</Badge>}
     </Pressable>
   );
 }
@@ -100,6 +103,9 @@ const styles = StyleSheet.create({
     marginRight: 'auto',
   },
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,

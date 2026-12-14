@@ -53,6 +53,8 @@ export function useMyInvites() {
   return useQuery({
     queryKey: ['my_invites', session?.user.id],
     enabled: !!session,
+    // Poll so that a new invite reaches a user who already has the app open.
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('my_pending_invites');
       if (error) throw error;
@@ -171,6 +173,18 @@ export function useCookbookInvites(id: string | undefined, enabled: boolean) {
         .eq('cookbook_id', id!)
         .is('accepted_at', null)
         .order('created_at');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Registered users who can be invited to the cookbook (empty for non-owners). */
+export function useInvitableUsers(id: string) {
+  return useQuery({
+    queryKey: ['cookbook', id, 'invitable'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('invitable_users', { p_cookbook_id: id });
       if (error) throw error;
       return data;
     },
