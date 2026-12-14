@@ -2,12 +2,16 @@ import { StyleSheet, View } from 'react-native';
 import { DataTable, Divider, Icon, IconButton, List, Text, useTheme } from 'react-native-paper';
 
 import { RecipeImage } from '@/components/recipe-image';
-import type { RecipeListRow } from '@/hooks/use-recipes';
+import type { RecipeListRow, RecipeSort, SortColumn } from '@/hooks/use-recipes';
 import { useCourseTypes } from '@/hooks/use-lookups';
 import { useT } from '@/i18n/i18n';
 
 type Props = {
   rows: RecipeListRow[];
+  /** The column the rows are ordered by, and in which direction. */
+  sort: RecipeSort;
+  /** A column header was pressed. */
+  onSort: (column: SortColumn) => void;
   /** Present only when rows of several cookbooks are listed together. */
   cookbookName?: (row: RecipeListRow) => string | undefined;
   /** Whether the user may edit and delete this row. */
@@ -19,19 +23,46 @@ type Props = {
   onDelete?: (row: RecipeListRow) => void;
 };
 
+/** Header props of a sortable column: the arrow shows only on the sorted one. */
+function sortable(column: SortColumn, sort: RecipeSort, onSort: Props['onSort']) {
+  return {
+    sortDirection:
+      sort.column !== column ? undefined : sort.ascending ? ('ascending' as const) : ('descending' as const),
+    onPress: () => onSort(column),
+    accessibilityRole: 'button' as const,
+  };
+}
+
 /** Wide screens: a table with name, course, speed and side dishes. */
-export function RecipeTable({ rows, cookbookName, canModify, onOpen, onEdit, onDelete }: Props) {
+export function RecipeTable({
+  rows,
+  sort,
+  onSort,
+  cookbookName,
+  canModify,
+  onOpen,
+  onEdit,
+  onDelete,
+}: Props) {
   const t = useT();
   const { labelOf } = useCourseTypes();
 
   return (
     <>
       <DataTable.Header>
-        <DataTable.Title style={styles.nameCol}>{t('recipe.name')}</DataTable.Title>
-        {cookbookName && <DataTable.Title>{t('recipe.cookbook')}</DataTable.Title>}
-        <DataTable.Title>{t('recipe.course_type')}</DataTable.Title>
-        <DataTable.Title>{t('recipe.speed')}</DataTable.Title>
-        <DataTable.Title>{t('recipe.side_dishes')}</DataTable.Title>
+        <DataTable.Title style={styles.nameCol} {...sortable('name', sort, onSort)}>
+          {t('recipe.name')}
+        </DataTable.Title>
+        {cookbookName && (
+          <DataTable.Title {...sortable('cookbook', sort, onSort)}>{t('recipe.cookbook')}</DataTable.Title>
+        )}
+        <DataTable.Title {...sortable('course_type', sort, onSort)}>
+          {t('recipe.course_type')}
+        </DataTable.Title>
+        <DataTable.Title {...sortable('speed', sort, onSort)}>{t('recipe.speed')}</DataTable.Title>
+        <DataTable.Title {...sortable('side_dishes', sort, onSort)}>
+          {t('recipe.side_dishes')}
+        </DataTable.Title>
         {onEdit && <DataTable.Title style={styles.actionCol}>{''}</DataTable.Title>}
         {onDelete && <DataTable.Title style={styles.actionCol}>{''}</DataTable.Title>}
       </DataTable.Header>
@@ -82,13 +113,30 @@ export function RecipeTable({ rows, cookbookName, canModify, onOpen, onEdit, onD
 }
 
 /** Phones: a simplified list — name, plus course and side dishes on one line. */
-export function RecipeCompactList({ rows, cookbookName, canModify, onOpen, onEdit, onDelete }: Props) {
+export function RecipeCompactList({
+  rows,
+  sort,
+  onSort,
+  cookbookName,
+  canModify,
+  onOpen,
+  onEdit,
+  onDelete,
+}: Props) {
   const t = useT();
   const theme = useTheme();
   const { labelOf } = useCourseTypes();
 
   return (
     <View>
+      {/* No columns here, but the main ones can still be sorted by. */}
+      <DataTable.Header>
+        <DataTable.Title {...sortable('name', sort, onSort)}>{t('recipe.name')}</DataTable.Title>
+        <DataTable.Title {...sortable('course_type', sort, onSort)}>
+          {t('recipe.course_type')}
+        </DataTable.Title>
+        <DataTable.Title {...sortable('speed', sort, onSort)}>{t('recipe.speed')}</DataTable.Title>
+      </DataTable.Header>
       {rows.map((recipe, index) => (
         <View key={recipe.id}>
           {index > 0 && <Divider />}

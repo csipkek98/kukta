@@ -29,6 +29,8 @@ import {
   useRecipeList,
   type PageSize,
   type RecipeListRow,
+  type RecipeSort,
+  type SortColumn,
   type Speed,
 } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
@@ -48,6 +50,7 @@ export default function RecipesScreen() {
   const [speed, setSpeed] = useState<Speed>(null);
   const [courseTypeId, setCourseTypeId] = useState<number | null>(null);
   const [pageSize, setPageSize] = useState<PageSize>(10);
+  const [pickedSort, setSort] = useState<RecipeSort>({ column: 'name', ascending: true });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [allPicked, setAllPicked] = useState(false);
   // With a single cookbook there is nothing to combine (and no menu to switch back).
@@ -55,8 +58,15 @@ export default function RecipesScreen() {
   const activeId = active.cookbook?.id;
   const cookbookIds = all ? active.cookbooks.map((c) => c.id) : activeId ? [activeId] : [];
 
-  // The page resets to the first one whenever the cookbook, filters or page size change.
-  const filterKey = JSON.stringify([cookbookIds, search, speed, courseTypeId, pageSize]);
+  // The cookbook column exists only when several cookbooks are listed together.
+  const sort: RecipeSort =
+    !all && pickedSort.column === 'cookbook' ? { column: 'name', ascending: true } : pickedSort;
+  // Pressing the sorted column flips the direction; another column starts ascending.
+  const sortBy = (column: SortColumn) =>
+    setSort({ column, ascending: column === sort.column ? !sort.ascending : true });
+
+  // The page resets to the first one whenever the cookbook, filters, order or page size change.
+  const filterKey = JSON.stringify([cookbookIds, search, speed, courseTypeId, sort, pageSize]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 0 });
   const page = pageState.key === filterKey ? pageState.page : 0;
   const setPage = (next: number) => setPageState({ key: filterKey, page: next });
@@ -68,6 +78,7 @@ export default function RecipesScreen() {
     courseTypeId,
     page,
     pageSize,
+    sort,
   });
 
   const activeFilterCount = (speed ? 1 : 0) + (courseTypeId != null ? 1 : 0);
@@ -201,6 +212,8 @@ export default function RecipesScreen() {
             {wide ? (
               <RecipeTable
                 rows={rows}
+                sort={sort}
+                onSort={sortBy}
                 cookbookName={cookbookName}
                 canModify={canModify}
                 onOpen={openRecipe}
@@ -210,6 +223,8 @@ export default function RecipesScreen() {
             ) : (
               <RecipeCompactList
                 rows={rows}
+                sort={sort}
+                onSort={sortBy}
                 cookbookName={cookbookName}
                 canModify={canModify}
                 onOpen={openRecipe}
