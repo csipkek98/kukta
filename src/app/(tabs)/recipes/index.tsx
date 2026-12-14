@@ -8,9 +8,13 @@ import {
   Card,
   Chip,
   DataTable,
+  Dialog,
   HelperText,
+  Portal,
   Searchbar,
+  Snackbar,
   Text,
+  useTheme,
 } from 'react-native-paper';
 
 import { CookbookSwitcher } from '@/components/cookbook-switcher';
@@ -19,8 +23,16 @@ import { RecipeCompactList, RecipeTable } from '@/components/recipe-list-views';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
 import { useDebounced } from '@/hooks/use-debounced';
-import { PAGE_SIZES, useRecipeList, type PageSize, type Speed } from '@/hooks/use-recipes';
+import {
+  PAGE_SIZES,
+  useDeleteRecipe,
+  useRecipeList,
+  type PageSize,
+  type RecipeListRow,
+  type Speed,
+} from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
+import { canEdit } from '@/lib/permissions';
 
 const WIDE_BREAKPOINT = 768;
 
@@ -28,6 +40,7 @@ export default function RecipesScreen() {
   const t = useT();
   const { width } = useWindowDimensions();
   const wide = width >= WIDE_BREAKPOINT;
+  const theme = useTheme();
   const active = useActiveCookbook();
 
   const [searchInput, setSearchInput] = useState('');
@@ -67,6 +80,25 @@ export default function RecipesScreen() {
   };
   const openRecipe = (id: string) => router.push({ pathname: '/recipes/[id]', params: { id } });
 
+  const editable = canEdit(active.cookbook?.role);
+  const deleteRecipe = useDeleteRecipe();
+  const [toDelete, setToDelete] = useState<RecipeListRow | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    const target = toDelete;
+    try {
+      await deleteRecipe.mutateAsync(target.id);
+      // Removing the only row of the last page: step back, so the page is not empty.
+      if (rows.length === 1 && page > 0) setPage(page - 1);
+      setMessage(t('recipe.deleted', { name: target.name }));
+    } catch {
+      setMessage(t('recipe.delete_failed'));
+    }
+    setToDelete(null);
+  };
+
   if (active.isPending) {
     return (
       <Screen>
@@ -102,6 +134,12 @@ export default function RecipesScreen() {
     <Screen>
       <View style={styles.toolbar}>
         <CookbookSwitcher />
+        <View style={styles.spacer} />
+        {editable && (
+          <Button mode="contained" icon="plus" onPress={() => router.push('/recipes/new')}>
+            {t('recipe.new')}
+          </Button>
+        )}
         {!wide && (
           <View>
             <Button
@@ -148,9 +186,13 @@ export default function RecipesScreen() {
         ) : (
           <View style={list.isPlaceholderData ? styles.stale : undefined}>
             {wide ? (
-              <RecipeTable rows={rows} onOpen={openRecipe} />
+              <RecipeTable rows={rows} onOpen={openRecipe} onDelete={editable ? setToDelete : undefined} />
             ) : (
-              <RecipeCompactList rows={rows} onOpen={openRecipe} />
+              <RecipeCompactList
+                rows={rows}
+                onOpen={openRecipe}
+                onDelete={editable ? setToDelete : undefined}
+              />
             )}
           </View>
         )}
@@ -183,6 +225,33 @@ export default function RecipesScreen() {
           </View>
         )}
       </Card>
+
+      <Portal>
+        <Dialog visible={!!toDelete} onDismiss={() => !deleteRecipe.isPending && setToDelete(null)}>
+          <Dialog.Title>{t('recipe.delete_title')}</Dialog.Title>
+          <Dialog.Content style={styles.dialogContent}>
+            <Text variant="bodyLarge">{t('recipe.delete_confirm')}</Text>
+            <Text variant="titleMedium">{toDelete?.name}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setToDelete(null)} disabled={deleteRecipe.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              mode="contained"
+              buttonColor={theme.colors.error}
+              textColor={theme.colors.onError}
+              onPress={confirmDelete}
+              loading={deleteRecipe.isPending}
+              disabled={deleteRecipe.isPending}>
+              {t('common.delete')}
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={4000}>
+          {message ?? ''}
+        </Snackbar>
+      </Portal>
     </Screen>
   );
 }
@@ -191,11 +260,12 @@ const styles = StyleSheet.create({
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 8,
     flexWrap: 'wrap',
   },
   badge: { position: 'absolute', top: -4, right: -4 },
+  spacer: { flexGrow: 1 },
+  dialogContent: { gap: 8 },
   loading: { padding: 24 },
   message: { alignItems: 'center', gap: 8, paddingVertical: 24 },
   stale: { opacity: 0.6 },

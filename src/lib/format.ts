@@ -24,6 +24,31 @@ export function formatQuantity(value: number | string | null | undefined): strin
   return Number(n.toFixed(2)).toString().replace('.', ',');
 }
 
+const GLYPHS: Record<string, number> = { '¼': 0.25, '⅓': 1 / 3, '½': 0.5, '⅔': 2 / 3, '¾': 0.75 };
+
+/**
+ * Parses what people type as a quantity. Accepts "2", "1,5", "1.5", "½",
+ * "1½", "1 ½", "1/2" and "1 1/2". Returns null for anything else
+ * (including empty input and negative numbers).
+ */
+export function parseQuantity(input: string): number | null {
+  const s = input.trim().replace(',', '.');
+  if (s === '') return null;
+
+  let match = /^(\d*)\s*([¼⅓½⅔¾])$/.exec(s);
+  if (match) return (match[1] ? Number(match[1]) : 0) + GLYPHS[match[2]];
+
+  match = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/.exec(s);
+  if (match) {
+    const denominator = Number(match[3]);
+    if (denominator === 0) return null;
+    return (match[1] ? Number(match[1]) : 0) + Number(match[2]) / denominator;
+  }
+
+  if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
+  return null;
+}
+
 /** "1,5 kg liszt (átszitálva)" — label is the unit's display text. */
 export function formatIngredient(
   ingredient: { quantity: number | string | null; name: string; note: string | null },

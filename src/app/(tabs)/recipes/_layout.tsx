@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { useT } from '@/i18n/i18n';
 
-// Opening /recipes/<id> directly still puts the list underneath, so "back" works.
+// Opening a recipe URL directly still puts the list underneath, so "back" works.
 export const unstable_settings = { anchor: 'index' };
 
 export default function RecipesLayout() {
@@ -14,7 +14,9 @@ export default function RecipesLayout() {
         name="index"
         options={{ title: t('tab.recipes'), headerLargeTitle: Platform.OS === 'ios' }}
       />
-      <Stack.Screen name="[id]" options={{ title: '' }} />
+      <Stack.Screen name="[id]/index" options={{ title: '' }} />
+      <Stack.Screen name="[id]/edit" options={{ title: t('recipe.edit_title') }} />
+      <Stack.Screen name="new" options={{ title: t('recipe.new') }} />
     </Stack>
   );
 }

@@ -2,7 +2,7 @@
 
 Kukta is a recipe and cookbook manager for web, iOS and Android.
 
-Status: phases 1 (foundation) and 2 (recipe list and recipe page) are done. Decisions dated 2026-12-14.
+Status: phases 1 (foundation), 2 (recipe list and recipe page) and 3 (create, edit, delete) are done. Decisions dated 2026-12-14.
 
 ## 1. Decisions
 
@@ -184,7 +184,7 @@ Types are generated with `npm run db:types` into `src/lib/database.types.ts`. Th
 
 1. ✅ **Foundation:** set up Expo and the Supabase CLI (local dev through Docker), write the schema migrations, RLS and seed data, build auth, the `univ` loader and the tab shell. All RPCs from section 4 already exist in the first migration and are covered by `supabase/tests/smoke.sql`.
 2. ✅ **Recipes, read:** list with paging, search and filters, cookbook switcher, view page, phone vs. wide layout. Local sample data: `npm run db:sample -- <email>`.
-3. **Recipes, write:** form with the structured ingredient editor and side-dish chips, `save_recipe`, delete with confirmation.
+3. ✅ **Recipes, write:** form with the structured ingredient editor and side-dish chips, `save_recipe`, delete with confirmation.
 4. **Cookbooks and settings:** create, rename and delete cookbooks, default cookbook, members and invites, accepting invites.
 5. **Inspiration:** menu generator, random recipe with the checklist, side-dish options.
 6. **Release:** web deploy (`expo export` → Vercel/Netlify), EAS builds to TestFlight and Play internal testing.

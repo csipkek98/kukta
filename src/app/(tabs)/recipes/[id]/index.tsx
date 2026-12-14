@@ -1,8 +1,10 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Card, Chip, Divider, HelperText, Text } from 'react-native-paper';
+import { ActivityIndicator, Card, Chip, Divider, HelperText, IconButton, Text } from 'react-native-paper';
 
 import { Screen } from '@/components/screen';
+import { useActiveCookbook } from '@/hooks/use-active-cookbook';
+import { canEdit } from '@/lib/permissions';
 import { useCourseTypes } from '@/hooks/use-lookups';
 import { useRecipe } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
@@ -13,6 +15,7 @@ export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipe = useRecipe(id);
   const { labelOf } = useCourseTypes();
+  const { cookbooks } = useActiveCookbook();
 
   if (recipe.isPending) {
     return (
@@ -34,10 +37,24 @@ export default function RecipeScreen() {
 
   const r = recipe.data;
   const courseLabel = labelOf(r.course_type_id);
+  const editable = canEdit(cookbooks.find((c) => c.id === r.cookbook_id)?.role);
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: r.name }} />
+      <Stack.Screen
+        options={{
+          title: r.name,
+          headerRight: editable
+            ? () => (
+                <IconButton
+                  icon="pencil"
+                  accessibilityLabel={t('common.edit')}
+                  onPress={() => router.push({ pathname: '/recipes/[id]/edit', params: { id: r.id } })}
+                />
+              )
+            : undefined,
+        }}
+      />
 
       <View style={styles.header}>
         <Text variant="headlineMedium">{r.name}</Text>

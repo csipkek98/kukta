@@ -1,5 +1,6 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { formToPayload, type RecipeFormValues } from '@/lib/recipe-form';
 import { supabase } from '@/lib/supabase';
 
 export const PAGE_SIZES = [5, 10, 25, 50] as const;
@@ -58,6 +59,39 @@ export function useRecipeList(params: RecipeListParams) {
 }
 
 export type RecipeListRow = NonNullable<ReturnType<typeof useRecipeList>['data']>['rows'][number];
+
+/** Insert (no id) or update a recipe with its ingredients; resolves to the recipe id. */
+export function useSaveRecipe() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ values, id }: { values: RecipeFormValues; id?: string }) => {
+      const { data, error } = await supabase.rpc('save_recipe', formToPayload(values, id));
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
+      queryClient.invalidateQueries({ queryKey: ['side_dish_options'] });
+    },
+  });
+}
+
+export function useDeleteRecipe() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error, count } = await supabase.from('recipes').delete({ count: 'exact' }).eq('id', id);
+      if (error) throw error;
+      // RLS hides rows the user may not delete instead of raising an error.
+      if (count === 0) throw new Error('Recipe not deleted');
+    },
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: ['recipes', 'detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['recipes', 'list'] });
+      queryClient.invalidateQueries({ queryKey: ['side_dish_options'] });
+    },
+  });
+}
 
 export function useRecipe(id: string | undefined) {
   return useQuery({
