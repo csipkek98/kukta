@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Card, Checkbox, Chip, HelperText, Text } from 'react-native-paper';
 
+import { AddToCartButton } from '@/components/add-to-cart-button';
 import { ChipRow } from '@/components/chip-row';
 import { CookbookPicker, SpeedPicker } from '@/components/inspiration-controls';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
@@ -145,6 +146,7 @@ export default function RandomRecipeScreen() {
               ))}
             </View>
             {recipe.description && <Text variant="bodyLarge">{recipe.description}</Text>}
+            <AddToCartButton recipeId={recipe.id} />
 
             <View style={styles.checklistHeader}>
               <Text variant="titleMedium" style={styles.flex}>

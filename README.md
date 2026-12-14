@@ -53,7 +53,7 @@ Supabase backend.
 ## Layout
 
 ```
-src/app/           Expo Router screens (login, (tabs)/recipes|inspiration|settings)
+src/app/           Expo Router screens (login, (tabs)/recipes|inspiration|cart|settings)
 src/components/    shared UI (app-tabs.tsx native, app-tabs.web.tsx web)
 src/hooks/         data hooks (TanStack Query)
 src/i18n/          t() backed by the univ table; hu.ts = hardcoded Hungarian labels
