@@ -33,6 +33,9 @@ export const recipeFormSchema = z.object({
     message: 'recipe.servings_invalid',
   }),
   ingredients: z.array(ingredientSchema),
+  image_path: z.string().nullable(),
+  // Chosen but not uploaded yet; it replaces image_path on save.
+  new_image: z.object({ uri: z.string(), base64: z.string() }).nullable(),
 });
 
 export type RecipeFormValues = z.infer<typeof recipeFormSchema>;
@@ -56,6 +59,8 @@ export function emptyRecipe(cookbookId: string): RecipeFormValues {
     side_dishes: [],
     servings: '',
     ingredients: [emptyIngredient()],
+    image_path: null,
+    new_image: null,
   };
 }
 
@@ -68,6 +73,7 @@ type StoredRecipe = {
   course_type_id: number | null;
   side_dishes: string[];
   servings: number | null;
+  image_path: string | null;
   recipe_ingredients: {
     quantity: number | null;
     unit_code: string | null;
@@ -92,6 +98,8 @@ export function recipeToForm(recipe: StoredRecipe): RecipeFormValues {
       name: i.name,
       note: i.note ?? '',
     })),
+    image_path: recipe.image_path,
+    new_image: null,
   };
 }
 
@@ -108,6 +116,7 @@ export function formToPayload(values: RecipeFormValues, id?: string) {
       course_type_id: values.course_type_id,
       side_dishes: values.side_dishes,
       servings: blank(values.servings) ? null : Number(values.servings.trim()),
+      image_path: values.image_path,
     },
     p_ingredients: values.ingredients
       .filter((i) => !blank(i.name))

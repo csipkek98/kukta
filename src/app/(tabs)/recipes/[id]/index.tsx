@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Card, Chip, Divider, HelperText, IconButton, Text } from 'react-native-paper';
 
+import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
 import { canEdit } from '@/lib/permissions';
@@ -41,23 +42,24 @@ export default function RecipeScreen() {
 
   return (
     <Screen>
-      <Stack.Screen
-        options={{
-          title: r.name,
-          headerRight: editable
-            ? () => (
-                <IconButton
-                  icon="pencil"
-                  accessibilityLabel={t('common.edit')}
-                  onPress={() => router.push({ pathname: '/recipes/[id]/edit', params: { id: r.id } })}
-                />
-              )
-            : undefined,
-        }}
-      />
+      <Stack.Screen options={{ title: r.name }} />
+
+      {r.image_path && <RecipeImage path={r.image_path} style={photoStyle} accessibilityLabel={r.name} />}
 
       <View style={styles.header}>
-        <Text variant="headlineMedium">{r.name}</Text>
+        <View style={styles.titleRow}>
+          <Text variant="headlineMedium" style={styles.title}>
+            {r.name}
+          </Text>
+          {editable && (
+            <IconButton
+              icon="pencil"
+              style={styles.editButton}
+              accessibilityLabel={t('common.edit')}
+              onPress={() => router.push({ pathname: '/recipes/[id]/edit', params: { id: r.id } })}
+            />
+          )}
+        </View>
         <View style={styles.chips}>
           {r.cookbooks && (
             <Chip icon="book-open-variant" compact>
@@ -132,6 +134,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const styles = StyleSheet.create({
   loading: { padding: 24 },
   header: { gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { flex: 1 },
+  editButton: { margin: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sectionContent: { gap: 4 },
   ingredient: { paddingVertical: 6 },

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { formToPayload, type RecipeFormValues } from '@/lib/recipe-form';
+import { removeRecipeImage, uploadRecipeImage } from '@/lib/recipe-image';
 import { supabase } from '@/lib/supabase';
 
 export const PAGE_SIZES = [5, 10, 25, 50] as const;
@@ -36,7 +37,7 @@ export function useRecipeList(params: RecipeListParams) {
     queryFn: async () => {
       let query = supabase
         .from('recipes')
-        .select('id, name, description, is_fast, course_type_id, side_dishes', { count: 'exact' })
+        .select('id, name, description, is_fast, course_type_id, side_dishes, image_path', { count: 'exact' })
         .eq('cookbook_id', cookbookId!);
 
       const text = search.trim();
@@ -60,13 +61,30 @@ export function useRecipeList(params: RecipeListParams) {
 
 export type RecipeListRow = NonNullable<ReturnType<typeof useRecipeList>['data']>['rows'][number];
 
-/** Insert (no id) or update a recipe with its ingredients; resolves to the recipe id. */
+/**
+ * Insert (no id) or update a recipe with its ingredients; resolves to the recipe id.
+ * A newly chosen photo is uploaded first; `previousImagePath` is removed once unused.
+ */
 export function useSaveRecipe() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ values, id }: { values: RecipeFormValues; id?: string }) => {
-      const { data, error } = await supabase.rpc('save_recipe', formToPayload(values, id));
-      if (error) throw error;
+    mutationFn: async ({
+      values,
+      id,
+      previousImagePath,
+    }: {
+      values: RecipeFormValues;
+      id?: string;
+      previousImagePath?: string | null;
+    }) => {
+      const uploaded = values.new_image ? await uploadRecipeImage(values.cookbook_id, values.new_image) : null;
+      const image_path = uploaded ?? values.image_path;
+      const { data, error } = await supabase.rpc('save_recipe', formToPayload({ ...values, image_path }, id));
+      if (error) {
+        if (uploaded) await removeRecipeImage(uploaded);
+        throw error;
+      }
+      if (previousImagePath && previousImagePath !== image_path) await removeRecipeImage(previousImagePath);
       return data;
     },
     onSuccess: () => {
@@ -80,10 +98,11 @@ export function useDeleteRecipe() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error, count } = await supabase.from('recipes').delete({ count: 'exact' }).eq('id', id);
+      const { data, error } = await supabase.from('recipes').delete().eq('id', id).select('image_path');
       if (error) throw error;
       // RLS hides rows the user may not delete instead of raising an error.
-      if (count === 0) throw new Error('Recipe not deleted');
+      if (data.length === 0) throw new Error('Recipe not deleted');
+      if (data[0].image_path) await removeRecipeImage(data[0].image_path);
     },
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: ['recipes', 'detail', id] });

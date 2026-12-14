@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { DataTable, Divider, Icon, IconButton, List, Text, useTheme } from 'react-native-paper';
 
+import { RecipeImage } from '@/components/recipe-image';
 import type { RecipeListRow } from '@/hooks/use-recipes';
 import { useCourseTypes } from '@/hooks/use-lookups';
 import { useT } from '@/i18n/i18n';
@@ -29,9 +30,12 @@ export function RecipeTable({ rows, onOpen, onDelete }: Props) {
       {rows.map((recipe) => (
         <DataTable.Row key={recipe.id} onPress={() => onOpen(recipe.id)}>
           <DataTable.Cell style={styles.nameCol}>
-            <Text variant="bodyLarge" numberOfLines={1}>
-              {recipe.name}
-            </Text>
+            <View style={styles.nameCell}>
+              {recipe.image_path && <RecipeImage path={recipe.image_path} style={styles.thumbSmall} />}
+              <Text variant="bodyLarge" numberOfLines={1} style={styles.name}>
+                {recipe.name}
+              </Text>
+            </View>
           </DataTable.Cell>
           <DataTable.Cell>{labelOf(recipe.course_type_id) ?? '–'}</DataTable.Cell>
           <DataTable.Cell>
@@ -73,6 +77,11 @@ export function RecipeCompactList({ rows, onOpen, onDelete }: Props) {
               .join(' · ')}
             onPress={() => onOpen(recipe.id)}
             style={styles.compactItem}
+            left={
+              recipe.image_path
+                ? () => <RecipeImage path={recipe.image_path!} style={styles.thumb} />
+                : undefined
+            }
             right={() => (
               <View style={styles.compactRight}>
                 {recipe.is_fast && (
@@ -99,6 +108,10 @@ export function RecipeCompactList({ rows, onOpen, onDelete }: Props) {
 
 const styles = StyleSheet.create({
   nameCol: { flex: 2 },
+  nameCell: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  name: { flexShrink: 1 },
+  thumbSmall: { width: 36, height: 36, borderRadius: 6 },
+  thumb: { width: 56, height: 56, marginLeft: 16, alignSelf: 'center', borderRadius: 8 },
   actionCol: { flex: 0, width: 48 },
   actionCell: { justifyContent: 'center', alignItems: 'center' },
   compactItem: { paddingRight: 0 },

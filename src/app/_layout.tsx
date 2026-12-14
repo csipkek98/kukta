@@ -36,6 +36,8 @@ function RootNavigator({ queryClient }: { queryClient: QueryClient }) {
   const { session, loading } = useAuth();
   const { ready } = useI18n();
   const userId = session?.user.id;
+  // Invited users are signed in by the e-mail link but still have to pick a password.
+  const needsPassword = session?.user.user_metadata.needs_password === true;
 
   useEffect(() => {
     if (!loading && ready) SplashScreen.hideAsync();
@@ -53,10 +55,13 @@ function RootNavigator({ queryClient }: { queryClient: QueryClient }) {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session} redirectTo="login">
+      <Stack.Protected guard={!!session && !needsPassword} redirectTo={session ? 'set-password' : 'login'}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
-      <Stack.Protected guard={!session} redirectTo="(tabs)">
+      <Stack.Protected guard={needsPassword} redirectTo={session ? '(tabs)' : 'login'}>
+        <Stack.Screen name="set-password" />
+      </Stack.Protected>
+      <Stack.Protected guard={!session} redirectTo={needsPassword ? 'set-password' : '(tabs)'}>
         <Stack.Screen name="login" />
       </Stack.Protected>
     </Stack>

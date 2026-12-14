@@ -131,7 +131,8 @@ Helper function: `has_cookbook_role(cookbook_id uuid, roles text[]) returns bool
 
 | Route | Content |
 |---|---|
-| `/login` | Email sign-in (magic link or password) |
+| `/login` | Email and password sign-in. No sign-up form |
+| `/set-password` | Where an invitation link lands: choose a password, then the app opens |
 | `/recipes` | Cookbook switcher, search box, filters (speed, course type), paged list (5/10/25/50), delete with confirmation. Phones (under 768 px) get a simplified list with filters behind a "Szűrők" button; wide screens get a table with filters always shown. Course types and page sizes are chips, not dropdown menus: a long menu gets cut off on short screens, and Paper's page-size dropdown grabs focus on web |
 | `/recipes/[id]` | Read-only details: cookbook, course type, speed, side dishes, ingredients, instructions |
 | `/recipes/new`, `/recipes/[id]/edit` | Shared form. Name and cookbook are required (Zod, with NOT NULL in the database as backup). Ingredient rows can be added, removed and reordered. Side dishes are entered as chips |
@@ -144,7 +145,9 @@ The active cookbook is chosen in this order:
 2. `profiles.default_cookbook_id`
 3. The first cookbook the user is a member of
 
-Signing up creates a first cookbook ("Saját receptek") and sets it as the default. If the user later has no cookbooks (they left or deleted them all), the screen asks them to create one.
+Registration is invite-only (decided 2026-12-14). Public sign-up is off in Auth; any signed-in user can invite an address from Settings, and inviting an unregistered address to a cookbook sends the same e-mail. The `invite-user` Edge Function calls the Auth admin invite; the new account is marked `needs_password` until a password is set.
+
+A new account gets a first cookbook ("Saját receptek") and sets it as the default. If the user later has no cookbooks (they left or deleted them all), the screen asks them to create one.
 
 Each ingredient shows as `quantity unit name (note)`. Quantities are formatted the Hungarian way (`0,5`, `1½`).
 
@@ -196,7 +199,8 @@ Testing:
 
 ## 9. Still open (decide when we get there)
 
-- How invites reach people: for now they appear in the app only (Settings → Meghívások, via `my_pending_invites()`). Sending an email (Supabase Edge Function plus an email provider) can come later.
+- Cookbook invites to people who already have an account appear in the app only (Settings → Meghívások, via `my_pending_invites()`); no e-mail is sent for those.
+- Password reset is not built yet.
 - Recipe photos (Supabase Storage). Not in the current scope.
 - Scaling quantities by servings. Structured ingredients make this possible later.
 - Languages besides Hungarian: the `univ` table supports them, but only `hu` gets seeded.

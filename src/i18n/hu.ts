@@ -19,13 +19,14 @@ export const hu: Record<string, string> = {
   'auth.email': 'E-mail cím',
   'auth.password': 'Jelszó',
   'auth.sign_in': 'Belépés',
-  'auth.sign_up': 'Regisztráció',
   'auth.sign_out': 'Kijelentkezés',
-  'auth.no_account': 'Nincs még fiókod? Regisztrálj!',
-  'auth.have_account': 'Van már fiókod? Lépj be!',
-  'auth.check_email': 'Nézd meg a postafiókodat a megerősítő levélért.',
   'auth.invalid': 'Hibás e-mail cím vagy jelszó.',
   'auth.password_too_short': 'A jelszó legalább 6 karakter legyen.',
+  'auth.invite_only': 'Regisztrálni csak meghívóval lehet.',
+  'auth.link_invalid': 'A meghívó link érvénytelen vagy lejárt. Kérj új meghívót.',
+  'auth.set_password': 'Állíts be jelszót',
+  'auth.set_password_hint': 'Ezzel tudsz majd belépni: {email}',
+  'auth.save_password': 'Jelszó mentése',
 
   'settings.signed_in_as': 'Bejelentkezve:',
 };

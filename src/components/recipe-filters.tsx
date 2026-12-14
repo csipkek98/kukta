@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Chip, SegmentedButtons } from 'react-native-paper';
 
+import { ChipRow } from '@/components/chip-row';
 import type { Speed } from '@/hooks/use-recipes';
 import { useCourseTypes } from '@/hooks/use-lookups';
 import { useT } from '@/i18n/i18n';
@@ -29,8 +30,8 @@ export function RecipeFilters({ speed, onSpeedChange, courseTypeId, onCourseType
           { value: 'slow', label: t('recipe.speed_slow'), icon: 'clock-outline' },
         ]}
       />
-      {/* Course types as chips: a scrollable row works on every screen size, unlike a long menu. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      {/* Course types as chips: they work on every screen size, unlike a long menu. */}
+      <ChipRow>
         <Chip
           selected={courseTypeId == null}
           showSelectedCheck={false}
@@ -48,7 +49,7 @@ export function RecipeFilters({ speed, onSpeedChange, courseTypeId, onCourseType
             {c.label}
           </Chip>
         ))}
-      </ScrollView>
+      </ChipRow>
     </View>
   );
 }
@@ -56,5 +57,4 @@ export function RecipeFilters({ speed, onSpeedChange, courseTypeId, onCourseType
 const styles = StyleSheet.create({
   container: { gap: 8 },
   speed: { maxWidth: 420 },
-  chips: { gap: 8, paddingVertical: 2 },
 });

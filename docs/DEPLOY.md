@@ -48,8 +48,35 @@ In the Supabase dashboard (Cloud: Authentication → URL Configuration; self-hos
 - **Site URL:** the address of the Kukta web app, e.g. `https://kukta.example.com`.
 - **Email confirmation:** on by default. It needs working email (SMTP). Without SMTP, either
   set up SMTP or turn confirmation off (only if your instance is private).
-- **Sign-ups:** if only your household should use it, disable new sign-ups after creating the
-  accounts.
+- **Sign-ups: turn them off (required).** Kukta is invite-only, and this setting is what enforces
+  it. Cloud: Authentication → Sign In / Providers → *Allow new users to sign up* off.
+  Self-hosted: `DISABLE_SIGNUP=true`.
+
+### Invitations
+
+Registered users invite others by e-mail (Settings, or when sharing a cookbook). This needs:
+
+1. **Working SMTP** and the **Site URL** above: the link in the e-mail opens that address.
+2. **The `invite-user` Edge Function:**
+
+   ```bash
+   # Supabase Cloud
+   npx supabase functions deploy invite-user
+
+   # Self-hosted: copy into the Supabase docker folder, then restart the functions service
+   cp -r supabase/functions/invite-user <supabase-docker>/volumes/functions/
+   sh run.sh restart functions
+   ```
+
+3. **The Hungarian e-mail text** (otherwise Supabase sends its English default), subject
+   "Meghívó a Kuktába", body from `supabase/templates/invite.html`. Cloud: Authentication →
+   Emails → *Invite user*. Self-hosted: add `GOTRUE_MAILER_SUBJECTS_INVITE` and
+   `GOTRUE_MAILER_TEMPLATES_INVITE` (a URL the auth container can fetch the file from) to the
+   `auth` service.
+
+**The first account** has nobody to invite it: create it in the dashboard (Authentication →
+Users → *Add user* → *Create new user*, with auto-confirm). Do not use the dashboard's
+*Send invitation* for this, as it skips the "choose a password" step.
 
 ## 2. Kukta web container
 
@@ -79,6 +106,7 @@ The container refuses to start if they are missing.
 ```bash
 git pull
 npx supabase db push            # new migrations, if any
+npx supabase functions deploy invite-user   # Cloud; self-hosted: copy the folder again
 docker compose up -d --build    # rebuild and restart the web app
 ```
 

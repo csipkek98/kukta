@@ -53,7 +53,7 @@ export default function EditRecipeScreen() {
         key={recipe.data.updated_at}
         defaultValues={recipeToForm(recipe.data)}
         onSubmit={async (values) => {
-          await save.mutateAsync({ values, id });
+          await save.mutateAsync({ values, id, previousImagePath: recipe.data!.image_path });
           router.back();
         }}
         onCancel={() => router.back()}

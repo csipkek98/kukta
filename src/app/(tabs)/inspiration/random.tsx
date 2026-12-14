@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button, Card, Checkbox, Chip, HelperText, Text } from 'react-native-paper';
 
+import { ChipRow } from '@/components/chip-row';
 import { CookbookPicker, SpeedPicker } from '@/components/inspiration-controls';
+import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
 import { useRandomRecipe, useSideDishOptions } from '@/hooks/use-inspiration';
@@ -61,21 +63,21 @@ export default function RandomRecipeScreen() {
 
           <View style={styles.gap}>
             <Text variant="labelMedium">{t('recipe.course_type')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <ChipRow gap={6}>
               {choiceChip('any', t('recipe.course_any'), courseTypeId == null, () => setCourseTypeId(null))}
               {courseTypes.map((c) =>
                 choiceChip(String(c.id), c.label, c.id === courseTypeId, () => setCourseTypeId(c.id)),
               )}
-            </ScrollView>
+            </ChipRow>
           </View>
 
           {(sideDishes.data?.length ?? 0) > 0 && (
             <View style={styles.gap}>
               <Text variant="labelMedium">{t('recipe.side_dishes')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              <ChipRow gap={6}>
                 {choiceChip('any', t('inspiration.side_any'), sideDish == null, () => setSideDish(null))}
                 {sideDishes.data!.map((side) => choiceChip(side, side, side === sideDish, () => setSideDish(side)))}
-              </ScrollView>
+              </ChipRow>
             </View>
           )}
 
@@ -103,8 +105,25 @@ export default function RandomRecipeScreen() {
 
       {recipe && (
         <Card mode="elevated">
-          <Card.Content style={styles.result}>
-            <Text variant="headlineSmall">{recipe.name}</Text>
+          {/* Paper only pads the bottom of a card's last child, so add it when no actions follow. */}
+          <Card.Content style={[styles.result, checked.length === 0 && styles.resultEnd]}>
+            {recipe.image_path && (
+              <RecipeImage path={recipe.image_path} style={photoStyle} accessibilityLabel={recipe.name} />
+            )}
+            <View style={styles.titleRow}>
+              <Text variant="headlineSmall" style={styles.flex}>
+                {recipe.name}
+              </Text>
+              <Button
+                mode="contained-tonal"
+                icon="open-in-new"
+                onPress={() =>
+                  // withAnchor: put the recipe list under it, so the recipe page has a back button.
+                  router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } }, { withAnchor: true })
+                }>
+                {t('inspiration.open_recipe')}
+              </Button>
+            </View>
             <View style={styles.chipsWrap}>
               {labelOf(recipe.course_type_id) && (
                 <Chip compact icon="silverware-variant">
@@ -158,22 +177,13 @@ export default function RandomRecipeScreen() {
               </View>
             )}
           </Card.Content>
-          <Card.Actions>
-            {checked.length > 0 && (
+          {checked.length > 0 && (
+            <Card.Actions>
               <Button onPress={() => setChecks({ recipeId: recipe.id, ids: [] })}>
                 {t('inspiration.reset_checks')}
               </Button>
-            )}
-            <Button
-              mode="contained-tonal"
-              icon="open-in-new"
-              onPress={() =>
-                // withAnchor: put the recipe list under it, so the recipe page has a back button.
-                router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } }, { withAnchor: true })
-              }>
-              {t('inspiration.open_recipe')}
-            </Button>
-          </Card.Actions>
+            </Card.Actions>
+          )}
         </Card>
       )}
     </Screen>
@@ -183,11 +193,12 @@ export default function RandomRecipeScreen() {
 const styles = StyleSheet.create({
   controls: { gap: 16 },
   gap: { gap: 4 },
-  chips: { gap: 6, paddingVertical: 2 },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   go: { alignSelf: 'flex-start' },
   message: { alignItems: 'center', paddingVertical: 24 },
   result: { gap: 12 },
+  resultEnd: { paddingBottom: 16 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checklistHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   flex: { flex: 1 },
   checkItem: { paddingHorizontal: 0, paddingVertical: 2 },

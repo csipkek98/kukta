@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 
 import type { Speed } from '@/hooks/use-recipes';
 import type { Database } from '@/lib/database.types';
@@ -35,23 +36,35 @@ export type RandomFilters = {
 
 /**
  * One random recipe with its ingredients, or null when nothing matches.
- * Tries a few times to avoid returning the recipe shown just before.
+ * No recipe comes back until every matching one has been shown.
  */
 export function useRandomRecipe() {
+  // Recipes already shown in the current round.
+  const shown = useRef(new Set<string>());
+
   return useMutation({
     mutationFn: async ({ filters, previousId }: { filters: RandomFilters; previousId?: string }) => {
-      let result: RandomRecipe | null = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
+      const pick = async (exclude: string[]) => {
         const { data, error } = await supabase.rpc('random_recipe', {
           p_cookbook_id: filters.cookbookId,
           p_is_fast: filters.speed == null ? undefined : filters.speed === 'fast',
           p_course_type_id: filters.courseTypeId ?? undefined,
           p_side_dish: filters.sideDish ?? undefined,
+          p_exclude: exclude,
         });
         if (error) throw error;
-        result = data as unknown as RandomRecipe | null;
-        if (!result || result.id !== previousId) break;
+        return data as unknown as RandomRecipe | null;
+      };
+
+      let result = await pick([...shown.current]);
+      if (!result && shown.current.size > 0) {
+        // All matching recipes have been shown: start a new round, not with the one on screen.
+        shown.current.clear();
+        result = await pick(previousId ? [previousId] : []);
+        // It is the only match.
+        if (!result && previousId) result = await pick([]);
       }
+      if (result) shown.current.add(result.id);
       return result;
     },
   });
