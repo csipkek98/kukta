@@ -139,14 +139,14 @@ isOneToOne: false
                   ]
                 },"recipes": {
                   Row: {
-                    "cookbook_id": string,"course_type_id": number | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"instructions": string | null,"is_fast": boolean,"name": string,"servings": number | null,"side_dishes": (string)[],"updated_at": string
+                    "cookbook_id": string,"course_type_id": number | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"image_path": string | null,"instructions": string | null,"is_fast": boolean,"name": string,"servings": number | null,"side_dishes": (string)[],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cookbook_id": string,"course_type_id"?: number | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"instructions"?: string | null,"is_fast"?: boolean,"name": string,"servings"?: number | null,"side_dishes"?: (string)[],"updated_at"?: string
+                    "cookbook_id": string,"course_type_id"?: number | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"instructions"?: string | null,"is_fast"?: boolean,"name": string,"servings"?: number | null,"side_dishes"?: (string)[],"updated_at"?: string
                   }
                   Update: {
-                    "cookbook_id"?: string,"course_type_id"?: number | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"instructions"?: string | null,"is_fast"?: boolean,"name"?: string,"servings"?: number | null,"side_dishes"?: (string)[],"updated_at"?: string
+                    "cookbook_id"?: string,"course_type_id"?: number | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"instructions"?: string | null,"is_fast"?: boolean,"name"?: string,"servings"?: number | null,"side_dishes"?: (string)[],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -221,6 +221,7 @@ isOneToOne: false
 "created_by": string | null,
 "description": string | null,
 "id": string,
+"image_path": string | null,
 "instructions": string | null,
 "is_fast": boolean,
 "name": string,
@@ -243,7 +244,13 @@ isOneToOne: false
             }[]
                            },
 "random_recipe":
-{ Args: { "p_cookbook_id": string,"p_course_type_id"?: number,"p_is_fast"?: boolean,"p_side_dish"?: string }; Returns: Json
+{ Args: { "p_cookbook_id": string,"p_course_type_id"?: number,"p_exclude"?: (string)[],"p_is_fast"?: boolean,"p_side_dish"?: string }; Returns: Json
+                           },
+"recipe_image_cookbook":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"recipe_image_in_use":
+{ Args: { "p_name": string }; Returns: boolean
                            },
 "save_recipe":
 { Args: { "p_ingredients"?: Json,"p_recipe": Json }; Returns: string

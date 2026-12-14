@@ -62,7 +62,22 @@ begin
   assert v_random ->> 'name' = 'Paprikás csirke', 'random by side dish';
   assert jsonb_array_length(v_random -> 'ingredients') = 1, 'random includes ingredients';
   assert public.random_recipe(v_cookbook, null, null, 'tészta') is null, 'random: no match is null';
+  assert public.random_recipe(v_cookbook, p_exclude => array[v_recipe]) ->> 'name' = 'Lassú pörkölt', 'random skips excluded';
+  assert public.random_recipe(v_cookbook, p_side_dish => 'rizs', p_exclude => array[v_recipe]) is null, 'random: all excluded is null';
   assert (select array_agg(s) from public.side_dish_options(v_cookbook) s) = array['rizs'], 'side dish options';
+
+  perform public.save_recipe(
+    jsonb_build_object('id', v_recipe, 'cookbook_id', v_cookbook, 'name', 'Paprikás csirke', 'is_fast', true,
+                       'side_dishes', '["rizs"]'::jsonb, 'image_path', v_cookbook || '/' || v_recipe || '.jpg'),
+    '[{"name":"csirkemell"}]'
+  );
+  perform public.save_recipe(
+    jsonb_build_object('id', v_recipe, 'cookbook_id', v_cookbook, 'name', 'Paprikás csirke', 'is_fast', true,
+                       'side_dishes', '["rizs"]'::jsonb),
+    '[{"name":"csirkemell"}]'
+  );
+  assert (select image_path from public.recipes where id = v_recipe) is not null, 'payload without image_path keeps photo';
+  insert into storage.objects (bucket_id, name) values ('recipe-images', v_cookbook || '/' || v_recipe || '.jpg');
 
   insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
   values (v_cookbook, 'bela@example.com', 'viewer', auth.uid());
@@ -86,6 +101,20 @@ declare
   v_count int;
 begin
   assert (select count(*) from public.recipes) = 0, 'Béla cannot see Anna''s recipes';
+  assert (select count(*) from storage.objects where bucket_id = 'recipe-images') = 0, 'photo hidden from non-member';
+  begin
+    insert into storage.objects (bucket_id, name) values ('recipe-images', v_cookbook || '/' || gen_random_uuid() || '.jpg');
+    assert false, 'non-member upload must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.save_recipe(
+      jsonb_build_object('cookbook_id', (select id from public.cookbooks), 'name', 'Lopott kép',
+                         'image_path', v_cookbook || '/' || v_recipe || '.jpg'),
+      '[]');
+    assert false, 'attaching another cookbook''s photo must fail';
+  exception when insufficient_privilege then null;
+  end;
   assert public.random_recipe(v_cookbook) is null, 'random respects RLS';
 
   select id into v_invite from public.cookbook_invites;
@@ -97,6 +126,7 @@ begin
   assert public.accept_invite(v_invite) = v_cookbook, 'accept invite';
 
   assert (select count(*) from public.recipes) = 2, 'viewer reads shared recipes';
+  assert (select count(*) from storage.objects where bucket_id = 'recipe-images') = 1, 'viewer reads the photo';
   assert (select count(*) from public.cookbooks) = 2, 'Béla sees own + shared cookbook';
   assert (select count(*) from public.profiles) = 2, 'co-member profile visible';
 
