@@ -1,5 +1,5 @@
 -- Smoke test for the schema, RLS and RPCs. Runs in a transaction and rolls back.
--- Run: docker exec -i supabase_db_kukta psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/smoke.sql
+-- Run: npm run db:smoke
 begin;
 
 -- Two users; the signup trigger gives each a profile and a first cookbook.
@@ -11,9 +11,14 @@ values
 create temp table ctx (k text primary key, v text);
 grant all on ctx to authenticated;
 
-do $$ begin
-  assert (select count(*) from public.profiles where default_cookbook_id is not null) = 2, 'profiles + default cookbooks created';
-  assert (select count(*) from public.cookbook_members where role = 'owner') = 2, 'creators are owners';
+do $$
+declare
+  v_users uuid[] := array['00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2']::uuid[];
+begin
+  assert (select count(*) from public.profiles where user_id = any (v_users) and default_cookbook_id is not null) = 2,
+    'profiles + default cookbooks created';
+  assert (select count(*) from public.cookbook_members where user_id = any (v_users) and role = 'owner') = 2,
+    'creators are owners';
 end $$;
 
 -- Act as Anna.

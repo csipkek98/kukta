@@ -48,6 +48,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript >src/lib/database.types.ts",
+    "db:smoke": "node scripts/run-sql.mjs supabase/tests/smoke.sql",
+    "db:sample": "node scripts/run-sql.mjs supabase/dev/sample-recipes.sql",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",

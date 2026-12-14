@@ -1,0 +1,78 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+
+import { supabase } from '@/lib/supabase';
+
+export const PAGE_SIZES = [5, 10, 25, 50] as const;
+export type PageSize = (typeof PAGE_SIZES)[number];
+export type Speed = 'fast' | 'slow' | null;
+
+export type RecipeListParams = {
+  cookbookId: string | undefined;
+  search: string;
+  speed: Speed;
+  courseTypeId: number | null;
+  page: number; // 0-based
+  pageSize: PageSize;
+};
+
+/**
+ * Builds a PostgREST-safe "contains" pattern for ilike inside .or():
+ * escapes the ilike wildcards (% _ \) and quotes the value so commas,
+ * dots and parentheses in the search text cannot break the filter syntax.
+ */
+export function containsPattern(text: string) {
+  const escapedLike = text.replace(/[\\%_]/g, '\\$&');
+  return `"%${escapedLike.replace(/[\\"]/g, '\\$&')}%"`;
+}
+
+export function useRecipeList(params: RecipeListParams) {
+  const { cookbookId, search, speed, courseTypeId, page, pageSize } = params;
+
+  return useQuery({
+    queryKey: ['recipes', 'list', params],
+    enabled: !!cookbookId,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      let query = supabase
+        .from('recipes')
+        .select('id, name, description, is_fast, course_type_id, side_dishes', { count: 'exact' })
+        .eq('cookbook_id', cookbookId!);
+
+      const text = search.trim();
+      if (text) {
+        const pattern = containsPattern(text);
+        query = query.or(`name.ilike.${pattern},description.ilike.${pattern}`);
+      }
+      if (speed) query = query.eq('is_fast', speed === 'fast');
+      if (courseTypeId != null) query = query.eq('course_type_id', courseTypeId);
+
+      const from = page * pageSize;
+      const { data, count, error } = await query
+        .order('name')
+        .order('id')
+        .range(from, from + pageSize - 1);
+      if (error) throw error;
+      return { rows: data, count: count ?? 0 };
+    },
+  });
+}
+
+export type RecipeListRow = NonNullable<ReturnType<typeof useRecipeList>['data']>['rows'][number];
+
+export function useRecipe(id: string | undefined) {
+  return useQuery({
+    queryKey: ['recipes', 'detail', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('recipes')
+        .select('*, cookbooks(id, name), recipe_ingredients(*)')
+        .eq('id', id!)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const ingredients = [...data.recipe_ingredients].sort((a, b) => a.position - b.position);
+      return { ...data, recipe_ingredients: ingredients };
+    },
+  });
+}

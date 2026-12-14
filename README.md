@@ -33,7 +33,8 @@ Sign up in the app. Every new user gets a first cookbook, "Saját receptek", whi
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` after a schema change |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
-| `docker exec -i supabase_db_kukta psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/smoke.sql` | Database smoke test (RLS + RPCs). It rolls back, so no data is left behind |
+| `npm run db:smoke` | Database smoke test (RLS + RPCs). It rolls back, so no data is left behind |
+| `npm run db:sample -- dev@kukta.test` | Add 30 sample recipes to that user's default cookbook (sign up first) |
 
 Supabase Studio runs at http://127.0.0.1:54323 and Mailpit (local email) at http://127.0.0.1:54324.
 

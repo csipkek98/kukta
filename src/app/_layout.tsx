@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 
@@ -41,19 +41,22 @@ function RootNavigator({ queryClient }: { queryClient: QueryClient }) {
     if (!loading && ready) SplashScreen.hideAsync();
   }, [loading, ready]);
 
-  // Never show one user's cached data to the next user.
+  // Never show one user's cached data to the next user: drop the cache on sign-out.
+  // (Clearing on sign-in would also drop the queries the first screen just started.)
+  const previousUserId = useRef(userId);
   useEffect(() => {
-    queryClient.clear();
+    if (previousUserId.current && previousUserId.current !== userId) queryClient.clear();
+    previousUserId.current = userId;
   }, [userId, queryClient]);
 
   if (loading || !ready) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session} redirectTo="/login">
+      <Stack.Protected guard={!!session} redirectTo="login">
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
-      <Stack.Protected guard={!session} redirectTo="/recipes">
+      <Stack.Protected guard={!session} redirectTo="(tabs)">
         <Stack.Screen name="login" />
       </Stack.Protected>
     </Stack>
