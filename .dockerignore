@@ -1,0 +1,16 @@
+node_modules
+.expo
+dist
+web-build
+.git
+.github
+.vscode
+.claude
+docs
+# Local secrets and Supabase CLI state never go into the image.
+.env*.local
+.env
+.env.docker
+supabase/.temp
+supabase/.branches
+*.log

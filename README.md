@@ -38,6 +38,12 @@ Sign up in the app. Every new user gets a first cookbook, "Saját receptek", whi
 
 Supabase Studio runs at http://127.0.0.1:54323 and Mailpit (local email) at http://127.0.0.1:54324.
 
+## Deploying
+
+The web app ships as a Docker image (`Dockerfile`, `docker-compose.yml`). See
+[docs/DEPLOY.md](docs/DEPLOY.md) for the full setup on a home server, including the
+Supabase backend.
+
 ## Layout
 
 ```

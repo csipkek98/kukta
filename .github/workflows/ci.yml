@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  app:
+    name: Typecheck, lint, web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npx expo export --platform web --output-dir dist
+
+  database:
+    name: Migrations and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Database + Auth (the smoke test needs the auth schema); applies all migrations.
+      - run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Smoke test (RLS + RPCs, rolled back)
+        run: |
+          docker cp supabase/tests/smoke.sql supabase_db_kukta:/tmp/smoke.sql
+          docker exec supabase_db_kukta psql -U postgres -v ON_ERROR_STOP=1 -q -f /tmp/smoke.sql
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kukta-web .

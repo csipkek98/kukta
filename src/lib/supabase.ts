@@ -4,12 +4,19 @@ import { AppState, Platform } from 'react-native';
 
 import type { Database } from './database.types';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
+// The Docker image sets these at container start in /config.js (see docker/),
+// so one web build works against any Supabase. Otherwise the build-time
+// EXPO_PUBLIC_* values are used (local dev, native apps).
+type RuntimeConfig = { supabaseUrl?: string; supabaseKey?: string };
+const runtime = (globalThis as { __KUKTA_CONFIG__?: RuntimeConfig }).__KUKTA_CONFIG__;
+
+const url = runtime?.supabaseUrl || process.env.EXPO_PUBLIC_SUPABASE_URL;
+const key = runtime?.supabaseKey || process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 if (!url || !key) {
   throw new Error(
-    'Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_KEY. Copy .env.example to .env.local and fill them in.',
+    'Missing Supabase settings. Locally: copy .env.example to .env.local and fill it in. ' +
+      'Docker: set SUPABASE_URL and SUPABASE_KEY on the container.',
   );
 }
 

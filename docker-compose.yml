@@ -1,0 +1,12 @@
+# Kukta web app on a home server. Copy .env.docker.example to .env.docker and fill it in, then:
+#   docker compose up -d --build
+# Put a reverse proxy with HTTPS (Caddy, Traefik, Nginx Proxy Manager…) in front of it.
+services:
+  kukta-web:
+    build: .
+    image: kukta-web
+    container_name: kukta-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    env_file: .env.docker
