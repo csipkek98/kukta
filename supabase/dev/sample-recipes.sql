@@ -1,5 +1,5 @@
 -- Sample recipes for local development. Adds them to the default cookbook of
--- an existing user (sign up in the app first).
+-- an existing user (create the account first).
 --
 -- Run (safe to repeat; existing recipe names are skipped):
 --   npm run db:sample -- dev@kukta.test
@@ -18,7 +18,7 @@ where p.email = lower(:'email') and p.default_cookbook_id is not null;
 
 do $$ begin
   if not exists (select 1 from target) then
-    raise exception 'No user with that email (or no default cookbook). Sign up in the app first.';
+    raise exception 'No user with that email (or no default cookbook). Create the account first.';
   end if;
 end $$;
 

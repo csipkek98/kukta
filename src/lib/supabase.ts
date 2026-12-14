@@ -20,6 +20,11 @@ if (!url || !key) {
   );
 }
 
+// An expired or already used invitation link comes back with an error in the URL.
+// Read it at load time, before the router rewrites the address.
+export const inviteLinkFailed =
+  Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hash.includes('error_code=');
+
 export const supabase = createClient<Database>(url, key, {
   auth: {
     storage: AsyncStorage,

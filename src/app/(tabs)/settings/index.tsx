@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Card, Divider, HelperText, List, Snackbar, Portal, Text } from 'react-native-paper';
 
 import { TextPromptDialog } from '@/components/dialogs';
+import { InviteUserCard } from '@/components/invite-user-card';
 import { Screen } from '@/components/screen';
 import { SelectDialog } from '@/components/select-dialog';
 import {
@@ -139,6 +140,8 @@ export default function SettingsScreen() {
           </Button>
         </Card.Actions>
       </Card>
+
+      <InviteUserCard />
 
       <Card mode="outlined">
         <Card.Title title={t('settings.account')} titleVariant="titleMedium" />

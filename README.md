@@ -23,7 +23,9 @@ Put `PUBLISHABLE_KEY` from `npx supabase status` into `EXPO_PUBLIC_SUPABASE_KEY`
 npm run web               # or: npm start, then press a / i for a device
 ```
 
-Sign up in the app. Every new user gets a first cookbook, "Saját receptek", which is also set as their default.
+Registration is invite-only. Create your first local account in Studio (http://127.0.0.1:54323 →
+Authentication → Users → Add user, with auto-confirm); it can then invite others from Settings.
+The invitation e-mails land in Mailpit. Every new user gets a first cookbook, "Saját receptek", which is also set as their default.
 
 ## Useful commands
 
@@ -34,7 +36,7 @@ Sign up in the app. Every new user gets a first cookbook, "Saját receptek", whi
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
 | `npm run db:smoke` | Database smoke test (RLS + RPCs). It rolls back, so no data is left behind |
-| `npm run db:sample -- dev@kukta.test` | Add 30 sample recipes to that user's default cookbook (sign up first) |
+| `npm run db:sample -- dev@kukta.test` | Add 30 sample recipes to that user's default cookbook (create the user first) |
 
 Supabase Studio runs at http://127.0.0.1:54323 and Mailpit (local email) at http://127.0.0.1:54324.
 

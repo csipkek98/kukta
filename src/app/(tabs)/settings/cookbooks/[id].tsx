@@ -34,10 +34,9 @@ import {
   useSetMemberRole,
   type Role,
 } from '@/hooks/use-cookbook-admin';
+import { EMAIL, inviteErrorKey, useInviteUser } from '@/hooks/use-invite-user';
 import { useT } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Member = NonNullable<ReturnType<typeof useCookbookDetail>['data']>['members'][number];
 type Pending =
@@ -61,6 +60,7 @@ export default function CookbookScreen() {
   const rename = useRenameCookbook();
   const remove = useDeleteCookbook();
   const invite = useInvite();
+  const inviteUser = useInviteUser();
   const cancelInvite = useCancelInvite();
   const setRole = useSetMemberRole();
   const removeMember = useRemoveMember();
@@ -101,12 +101,23 @@ export default function CookbookScreen() {
     if (!EMAIL.test(address)) return setInviteError(t('cookbook.email_invalid'));
     if (address === session?.user.email?.toLowerCase()) return setInviteError(t('cookbook.cannot_invite_self'));
     if (cookbook.members.some((m) => m.email === address)) return setInviteError(t('cookbook.already_member'));
+    let alreadyInvited = false;
     try {
       await invite.mutateAsync({ cookbookId: cookbook.id, email: address, role: inviteRole });
-      setEmail('');
-      setMessage(t('cookbook.invite_sent', { email: address }));
     } catch (error) {
-      setInviteError(errorCode(error) === '23505' ? t('cookbook.already_invited') : t('common.error'));
+      if (errorCode(error) !== '23505') return setInviteError(t('common.error'));
+      alreadyInvited = true;
+    }
+
+    // Someone without an account also needs the registration e-mail. Inviting an
+    // open invite again re-sends it.
+    try {
+      const status = await inviteUser.mutateAsync(address);
+      if (status === 'registered' && alreadyInvited) return setInviteError(t('cookbook.already_invited'));
+      setEmail('');
+      setMessage(t(status === 'invited' ? 'invite.sent' : 'cookbook.invite_sent', { email: address }));
+    } catch (error) {
+      setInviteError(t(inviteErrorKey(error)));
     }
   };
 
@@ -205,8 +216,8 @@ export default function CookbookScreen() {
               icon="send"
               style={styles.end}
               onPress={sendInvite}
-              loading={invite.isPending}
-              disabled={invite.isPending || !email.trim()}>
+              loading={invite.isPending || inviteUser.isPending}
+              disabled={invite.isPending || inviteUser.isPending || !email.trim()}>
               {t('cookbook.invite')}
             </Button>
           </Card.Content>
