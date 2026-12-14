@@ -1,118 +1,108 @@
 import {
-  Tabs,
   TabList,
-  TabTrigger,
   TabSlot,
-  TabTriggerSlotProps,
-  TabListProps,
+  TabTrigger,
+  Tabs,
+  type TabListProps,
+  type TabTriggerSlotProps,
 } from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, useTheme } from 'react-native-paper';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useT } from '@/i18n/i18n';
+import { MaxContentWidth } from '@/lib/theme';
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
-
+// Web navigation: a top bar with the brand and the three sections.
 export default function AppTabs() {
+  const t = useT();
+
   return (
     <Tabs>
-      <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+        <TopBar>
+          <TabTrigger name="recipes" href="/recipes" asChild>
+            <TabButton>{t('tab.recipes')}</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="inspiration" href="/inspiration" asChild>
+            <TabButton>{t('tab.inspiration')}</TabButton>
           </TabTrigger>
-        </CustomTabList>
+          <TabTrigger name="settings" href="/settings" asChild>
+            <TabButton>{t('tab.settings')}</TabButton>
+          </TabTrigger>
+        </TopBar>
       </TabList>
+      <TabSlot style={styles.slot} />
     </Tabs>
   );
 }
 
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'>;
-
-export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+// Receives TabList's props; sets its own style (Slot children must not get style arrays).
+function TopBar({ children, style: _style, ...props }: TabListProps) {
+  const t = useT();
+  const theme = useTheme();
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
-    </Pressable>
-  );
-}
-
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
-  return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
-
-        {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
+    <View
+      {...props}
+      style={{
+        ...styles.bar,
+        backgroundColor: theme.colors.surface,
+        borderColor: theme.colors.outlineVariant,
+      }}>
+      <View style={styles.inner}>
+        <Text variant="titleLarge" style={{ ...styles.brand, color: theme.colors.primary }}>
+          {t('app.name')}
+        </Text>
+        {children}
+      </View>
     </View>
   );
 }
 
+type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
+  Pick<ComponentProps<typeof Pressable>, 'ref'>;
+
+function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      {...props}
+      style={({ pressed }) => ({
+        ...styles.button,
+        backgroundColor: isFocused ? theme.colors.secondaryContainer : 'transparent',
+        opacity: pressed ? 0.7 : 1,
+      })}>
+      <Text
+        variant="labelLarge"
+        style={{ color: isFocused ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant }}>
+        {children}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  tabListContainer: {
-    position: 'absolute',
+  bar: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+  },
+  inner: {
     width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
     maxWidth: MaxContentWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
-  brandText: {
+  brand: {
+    fontWeight: '700',
     marginRight: 'auto',
   },
-  pressed: {
-    opacity: 0.7,
+  button: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
-  },
+  slot: { flex: 1 },
 });

@@ -1,0 +1,122 @@
+-- Smoke test for the schema, RLS and RPCs. Runs in a transaction and rolls back.
+-- Run: docker exec -i supabase_db_kukta psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/smoke.sql
+begin;
+
+-- Two users; the signup trigger gives each a profile and a first cookbook.
+insert into auth.users (id, instance_id, aud, role, email)
+values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'anna@example.com'),
+  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'bela@example.com');
+
+create temp table ctx (k text primary key, v text);
+grant all on ctx to authenticated;
+
+do $$ begin
+  assert (select count(*) from public.profiles where default_cookbook_id is not null) = 2, 'profiles + default cookbooks created';
+  assert (select count(*) from public.cookbook_members where role = 'owner') = 2, 'creators are owners';
+end $$;
+
+-- Act as Anna.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+
+do $$
+declare
+  v_cookbook uuid;
+  v_recipe uuid;
+  v_random jsonb;
+begin
+  select id into v_cookbook from public.cookbooks;   -- RLS: only Anna's
+  assert (select count(*) from public.cookbooks) = 1, 'Anna sees only her cookbook';
+  insert into ctx values ('cookbook', v_cookbook);
+
+  v_recipe := public.save_recipe(
+    jsonb_build_object('cookbook_id', v_cookbook, 'name', ' Paprikás csirke ', 'is_fast', false,
+                       'course_type_id', 3, 'side_dishes', jsonb_build_array('Galuska ', 'rizs', 'rizs', ' ')),
+    '[{"quantity":"1","unit_code":"kg","name":"csirkecomb"},{"quantity":"","name":"só","note":"ízlés szerint"},{"name":"  "}]'
+  );
+  insert into ctx values ('recipe', v_recipe);
+
+  assert (select name from public.recipes where id = v_recipe) = 'Paprikás csirke', 'name trimmed';
+  assert (select side_dishes from public.recipes where id = v_recipe) = array['galuska', 'rizs'], 'side dishes normalized';
+  assert (select count(*) from public.recipe_ingredients where recipe_id = v_recipe) = 2, 'blank ingredient skipped';
+
+  perform public.save_recipe(
+    jsonb_build_object('id', v_recipe, 'cookbook_id', v_cookbook, 'name', 'Paprikás csirke', 'is_fast', true, 'side_dishes', '["rizs"]'::jsonb),
+    '[{"quantity":"0.5","unit_code":"kg","name":"csirkemell"}]'
+  );
+  assert (select count(*) from public.recipe_ingredients where recipe_id = v_recipe) = 1, 'ingredients replaced on edit';
+
+  perform public.save_recipe(jsonb_build_object('cookbook_id', v_cookbook, 'name', 'Lassú pörkölt', 'is_fast', false), '[]');
+
+  assert (select count(*) from public.generate_menu(v_cookbook, 5)) = 2, 'menu: any speed';
+  assert (select count(*) from public.generate_menu(v_cookbook, 5, 'fast')) = 1, 'menu: fast only';
+  assert (select count(*) from public.generate_menu(v_cookbook, 5, 'slow')) = 1, 'menu: slow only';
+
+  v_random := public.random_recipe(v_cookbook, null, null, 'Rizs');
+  assert v_random ->> 'name' = 'Paprikás csirke', 'random by side dish';
+  assert jsonb_array_length(v_random -> 'ingredients') = 1, 'random includes ingredients';
+  assert public.random_recipe(v_cookbook, null, null, 'tészta') is null, 'random: no match is null';
+  assert (select array_agg(s) from public.side_dish_options(v_cookbook) s) = array['rizs'], 'side dish options';
+
+  insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+  values (v_cookbook, 'bela@example.com', 'viewer', auth.uid());
+
+  -- The last owner cannot leave.
+  begin
+    delete from public.cookbook_members where cookbook_id = v_cookbook and user_id = auth.uid();
+    assert false, 'last owner removal must fail';
+  exception when raise_exception then null;
+  end;
+end $$;
+
+-- Act as Béla.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","email":"bela@example.com","role":"authenticated"}', true);
+
+do $$
+declare
+  v_cookbook uuid := (select v from ctx where k = 'cookbook');
+  v_recipe uuid := (select v from ctx where k = 'recipe');
+  v_invite uuid;
+  v_count int;
+begin
+  assert (select count(*) from public.recipes) = 0, 'Béla cannot see Anna''s recipes';
+  assert public.random_recipe(v_cookbook) is null, 'random respects RLS';
+
+  select id into v_invite from public.cookbook_invites;
+  assert v_invite is not null, 'invitee sees invite';
+  assert public.accept_invite(v_invite) = v_cookbook, 'accept invite';
+
+  assert (select count(*) from public.recipes) = 2, 'viewer reads shared recipes';
+  assert (select count(*) from public.cookbooks) = 2, 'Béla sees own + shared cookbook';
+  assert (select count(*) from public.profiles) = 2, 'co-member profile visible';
+
+  -- Viewer cannot write.
+  update public.recipes set name = 'Feltört' where id = v_recipe;
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'viewer update blocked';
+  begin
+    perform public.save_recipe(jsonb_build_object('cookbook_id', v_cookbook, 'name', 'X'), '[]');
+    assert false, 'viewer insert must fail';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- A member (even a viewer) may pick a shared cookbook as default.
+  update public.profiles set default_cookbook_id = v_cookbook where user_id = auth.uid();
+
+  -- Leaving clears the default.
+  delete from public.cookbook_members where cookbook_id = v_cookbook and user_id = auth.uid();
+  assert (select default_cookbook_id from public.profiles where user_id = auth.uid()) is null, 'leaving clears default';
+  assert (select count(*) from public.recipes) = 0, 'after leaving, recipes hidden';
+end $$;
+
+-- Anonymous: univ readable, recipes not.
+reset role;
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+do $$ begin
+  assert (select count(*) from public.univ where lang = 'hu') > 50, 'anon reads univ';
+end $$;
+
+select 'SMOKE TEST PASSED' as result;
+rollback;

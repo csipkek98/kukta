@@ -1,56 +1,49 @@
-# Welcome to your Expo app 👋
+# Kukta
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Kukta is a recipe and cookbook manager for web, iOS and Android. It is built with Expo (React Native + Expo Router) and Supabase.
 
-## Get started
+The plan and data model are in [docs/PLAN.md](docs/PLAN.md).
 
-1. Install dependencies
+## Requirements
 
-   ```bash
-   npm install
-   ```
+- Node.js 20+
+- Docker Desktop, for the local Supabase stack
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## First run
 
 ```bash
-npm run reset-project
+npm install
+npm run db:start          # starts local Supabase and applies migrations + seed
+cp .env.example .env.local
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Put `PUBLISHABLE_KEY` from `npx supabase status` into `EXPO_PUBLIC_SUPABASE_KEY`. Then start the app:
 
-### Other setup steps
+```bash
+npm run web               # or: npm start, then press a / i for a device
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Sign up in the app. Every new user gets a first cookbook, "Saját receptek", which is also set as their default.
 
-## Learn more
+## Useful commands
 
-To learn more about developing your project with Expo, look at the following resources:
+| Command | What it does |
+|---|---|
+| `npm run db:reset` | Rebuild the local database from migrations and seed (deletes local data) |
+| `npm run db:types` | Regenerate `src/lib/database.types.ts` after a schema change |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
+| `docker exec -i supabase_db_kukta psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/smoke.sql` | Database smoke test (RLS + RPCs). It rolls back, so no data is left behind |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Supabase Studio runs at http://127.0.0.1:54323 and Mailpit (local email) at http://127.0.0.1:54324.
 
-## Join the community
+## Layout
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/app/           Expo Router screens (login, (tabs)/recipes|inspiration|settings)
+src/components/    shared UI (app-tabs.tsx native, app-tabs.web.tsx web)
+src/hooks/         data hooks (TanStack Query)
+src/i18n/          t() backed by the univ table; hu.ts = hardcoded Hungarian labels
+src/lib/           Supabase client, auth context, theme, generated DB types
+supabase/          config, migrations, seed, SQL tests
+```
