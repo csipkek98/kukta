@@ -40,6 +40,10 @@ The invitation e-mails land in Mailpit. Every new user gets a first cookbook, "S
 
 Supabase Studio runs at http://127.0.0.1:54323 and Mailpit (local email) at http://127.0.0.1:54324.
 
+To send real e-mail from the local stack, put your SMTP account in `supabase/.env.local`
+(git-ignored), using the variable names from `supabase/.env`, set `SMTP_ENABLED=true`, and restart
+with `npm run db:stop` and `npm run db:start`. Links in those e-mails point at this computer.
+
 ## Deploying
 
 The web app ships as a Docker image (`Dockerfile`, `docker-compose.yml`). See
