@@ -49,15 +49,20 @@ export default function RecipesScreen() {
   const [courseTypeId, setCourseTypeId] = useState<number | null>(null);
   const [pageSize, setPageSize] = useState<PageSize>(10);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [allPicked, setAllPicked] = useState(false);
+  // With a single cookbook there is nothing to combine (and no menu to switch back).
+  const all = allPicked && active.cookbooks.length > 1;
+  const activeId = active.cookbook?.id;
+  const cookbookIds = all ? active.cookbooks.map((c) => c.id) : activeId ? [activeId] : [];
 
   // The page resets to the first one whenever the cookbook, filters or page size change.
-  const filterKey = JSON.stringify([active.cookbook?.id, search, speed, courseTypeId, pageSize]);
+  const filterKey = JSON.stringify([cookbookIds, search, speed, courseTypeId, pageSize]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 0 });
   const page = pageState.key === filterKey ? pageState.page : 0;
   const setPage = (next: number) => setPageState({ key: filterKey, page: next });
 
   const list = useRecipeList({
-    cookbookId: active.cookbook?.id,
+    cookbookIds,
     search,
     speed,
     courseTypeId,
@@ -79,8 +84,16 @@ export default function RecipesScreen() {
     setCourseTypeId(null);
   };
   const openRecipe = (id: string) => router.push({ pathname: '/recipes/[id]', params: { id } });
+  const editRecipe = (id: string) => router.push({ pathname: '/recipes/[id]/edit', params: { id } });
 
-  const editable = canEdit(active.cookbook?.role);
+  // Roles differ between cookbooks, so editing and deleting are decided row by row.
+  const cookbookOf = (row: RecipeListRow) => active.cookbooks.find((c) => c.id === row.cookbook_id);
+  const canModify = (row: RecipeListRow) => canEdit(cookbookOf(row)?.role);
+  const editable = rows.some(canModify);
+  const canCreate = all
+    ? active.cookbooks.some((c) => canEdit(c.role))
+    : canEdit(active.cookbook?.role);
+  const cookbookName = all ? (row: RecipeListRow) => cookbookOf(row)?.name : undefined;
   const deleteRecipe = useDeleteRecipe();
   const [toDelete, setToDelete] = useState<RecipeListRow | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -133,9 +146,9 @@ export default function RecipesScreen() {
   return (
     <Screen>
       <View style={styles.toolbar}>
-        <CookbookSwitcher />
+        <CookbookSwitcher all={all} onAllChange={setAllPicked} />
         <View style={styles.spacer} />
-        {editable && (
+        {canCreate && (
           <Button mode="contained" icon="plus" onPress={() => router.push('/recipes/new')}>
             {t('recipe.new')}
           </Button>
@@ -186,11 +199,21 @@ export default function RecipesScreen() {
         ) : (
           <View style={list.isPlaceholderData ? styles.stale : undefined}>
             {wide ? (
-              <RecipeTable rows={rows} onOpen={openRecipe} onDelete={editable ? setToDelete : undefined} />
+              <RecipeTable
+                rows={rows}
+                cookbookName={cookbookName}
+                canModify={canModify}
+                onOpen={openRecipe}
+                onEdit={editable ? editRecipe : undefined}
+                onDelete={editable ? setToDelete : undefined}
+              />
             ) : (
               <RecipeCompactList
                 rows={rows}
+                cookbookName={cookbookName}
+                canModify={canModify}
                 onOpen={openRecipe}
+                onEdit={editable ? editRecipe : undefined}
                 onDelete={editable ? setToDelete : undefined}
               />
             )}

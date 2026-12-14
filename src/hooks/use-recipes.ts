@@ -9,7 +9,8 @@ export type PageSize = (typeof PAGE_SIZES)[number];
 export type Speed = 'fast' | 'slow' | null;
 
 export type RecipeListParams = {
-  cookbookId: string | undefined;
+  /** The cookbooks to list: the active one, or all the user is a member of. */
+  cookbookIds: string[];
   search: string;
   speed: Speed;
   courseTypeId: number | null;
@@ -28,17 +29,17 @@ export function containsPattern(text: string) {
 }
 
 export function useRecipeList(params: RecipeListParams) {
-  const { cookbookId, search, speed, courseTypeId, page, pageSize } = params;
+  const { cookbookIds, search, speed, courseTypeId, page, pageSize } = params;
 
   return useQuery({
     queryKey: ['recipes', 'list', params],
-    enabled: !!cookbookId,
+    enabled: cookbookIds.length > 0,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       let query = supabase
         .from('recipes')
-        .select('id, name, description, is_fast, course_type_id, side_dishes, image_path', { count: 'exact' })
-        .eq('cookbook_id', cookbookId!);
+        .select('id, cookbook_id, name, description, is_fast, course_type_id, side_dishes, image_path', { count: 'exact' })
+        .in('cookbook_id', cookbookIds);
 
       const text = search.trim();
       if (text) {

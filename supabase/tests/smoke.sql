@@ -79,8 +79,22 @@ begin
   assert (select image_path from public.recipes where id = v_recipe) is not null, 'payload without image_path keeps photo';
   insert into storage.objects (bucket_id, name) values ('recipe-images', v_cookbook || '/' || v_recipe || '.jpg');
 
+  assert exists (select 1 from public.invitable_users(v_cookbook) where email = 'bela@example.com'),
+    'owner can pick a non-member';
+  assert not exists (select 1 from public.invitable_users(v_cookbook) where email = 'anna@example.com'),
+    'members are not listed';
+
   insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
   values (v_cookbook, 'bela@example.com', 'viewer', auth.uid());
+  assert not exists (select 1 from public.invitable_users(v_cookbook) where email = 'bela@example.com'),
+    'already invited users are not listed';
+
+  perform public.add_to_cart(v_recipe);
+  perform public.add_to_cart(v_recipe);
+  assert (select count(*) from public.cart_recipes) = 1, 'adding twice keeps one cart entry';
+  assert (select count(*) from public.cart_items where not checked) = 1, 'ingredients copied to the cart';
+  update public.cart_items set checked = true;
+  assert (select count(*) from public.cart_items where checked) = 1, 'cart item ticked';
 
   -- The last owner cannot leave.
   begin
@@ -116,6 +130,15 @@ begin
   exception when insufficient_privilege then null;
   end;
   assert public.random_recipe(v_cookbook) is null, 'random respects RLS';
+  assert (select count(*) from public.invitable_users(v_cookbook)) = 0, 'non-owner gets no user list';
+
+  assert (select count(*) from public.cart_recipes) = 0, 'carts are private';
+  assert (select count(*) from public.cart_items) = 0, 'cart items are private';
+  begin
+    perform public.add_to_cart(v_recipe);
+    assert false, 'adding an unreadable recipe must fail';
+  exception when no_data_found then null;
+  end;
 
   select id into v_invite from public.cookbook_invites;
   assert v_invite is not null, 'invitee sees invite';

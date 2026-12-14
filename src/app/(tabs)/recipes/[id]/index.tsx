@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Card, Chip, Divider, HelperText, IconButton, Text } from 'react-native-paper';
 
+import { AddToCartButton } from '@/components/add-to-cart-button';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
@@ -81,6 +82,7 @@ export default function RecipeScreen() {
           )}
         </View>
         {r.description && <Text variant="bodyLarge">{r.description}</Text>}
+        <AddToCartButton recipeId={r.id} />
       </View>
 
       {r.side_dishes.length > 0 && (

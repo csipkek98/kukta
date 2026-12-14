@@ -10,6 +10,7 @@ export const hu: Record<string, string> = {
   'app.name': 'Kukta',
   'tab.recipes': 'Receptek',
   'tab.inspiration': 'Ötletek',
+  'tab.cart': 'Kosár',
   'tab.settings': 'Beállítások',
 
   'common.error': 'Hiba történt',

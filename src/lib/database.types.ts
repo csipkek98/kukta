@@ -23,7 +23,53 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "cookbook_invites": {
+            "cart_items": {
+                  Row: {
+                    "cart_recipe_id": string,"checked": boolean,"id": string,"name": string,"note": string | null,"position": number,"quantity": number | null,"unit_code": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cart_recipe_id": string,"checked"?: boolean,"id"?: string,"name": string,"note"?: string | null,"position": number,"quantity"?: number | null,"unit_code"?: string | null
+                  }
+                  Update: {
+                    "cart_recipe_id"?: string,"checked"?: boolean,"id"?: string,"name"?: string,"note"?: string | null,"position"?: number,"quantity"?: number | null,"unit_code"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cart_items_cart_recipe_id_fkey"
+      columns: ["cart_recipe_id"]
+isOneToOne: false
+      referencedRelation: "cart_recipes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cart_items_unit_code_fkey"
+      columns: ["unit_code"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"cart_recipes": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"recipe_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"recipe_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"recipe_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cart_recipes_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cookbook_invites": {
                   Row: {
                     "accepted_at": string | null,"cookbook_id": string,"created_at": string,"email": string,"id": string,"invited_by": string | null,"role": string
                   }
@@ -200,6 +246,9 @@ isOneToOne: false
             "accept_invite":
 { Args: { "p_invite_id": string }; Returns: string
                            },
+"add_to_cart":
+{ Args: { "p_recipe_id": string }; Returns: undefined
+                           },
 "create_cookbook":
 { Args: { "p_name": string }; Returns: {
               "created_at": string,
@@ -237,6 +286,11 @@ isOneToOne: false
       } },
 "has_cookbook_role":
 { Args: { "p_cookbook_id": string,"p_roles"?: (string)[] }; Returns: boolean
+                           },
+"invitable_users":
+{ Args: { "p_cookbook_id": string }; Returns: {
+              "display_name": string,"email": string,"user_id": string
+            }[]
                            },
 "my_pending_invites":
 { Args: Record<PropertyKey, never>; Returns: {
