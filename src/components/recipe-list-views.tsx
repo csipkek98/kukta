@@ -8,13 +8,19 @@ import { useT } from '@/i18n/i18n';
 
 type Props = {
   rows: RecipeListRow[];
+  /** Present only when rows of several cookbooks are listed together. */
+  cookbookName?: (row: RecipeListRow) => string | undefined;
+  /** Whether the user may edit and delete this row. */
+  canModify: (row: RecipeListRow) => boolean;
   onOpen: (id: string) => void;
-  /** Present only when the user may delete recipes in this cookbook. */
+  /** Present only when the user may edit at least one of the rows. */
+  onEdit?: (id: string) => void;
+  /** Present only when the user may delete at least one of the rows. */
   onDelete?: (row: RecipeListRow) => void;
 };
 
 /** Wide screens: a table with name, course, speed and side dishes. */
-export function RecipeTable({ rows, onOpen, onDelete }: Props) {
+export function RecipeTable({ rows, cookbookName, canModify, onOpen, onEdit, onDelete }: Props) {
   const t = useT();
   const { labelOf } = useCourseTypes();
 
@@ -22,9 +28,11 @@ export function RecipeTable({ rows, onOpen, onDelete }: Props) {
     <>
       <DataTable.Header>
         <DataTable.Title style={styles.nameCol}>{t('recipe.name')}</DataTable.Title>
+        {cookbookName && <DataTable.Title>{t('recipe.cookbook')}</DataTable.Title>}
         <DataTable.Title>{t('recipe.course_type')}</DataTable.Title>
         <DataTable.Title>{t('recipe.speed')}</DataTable.Title>
         <DataTable.Title>{t('recipe.side_dishes')}</DataTable.Title>
+        {onEdit && <DataTable.Title style={styles.actionCol}>{''}</DataTable.Title>}
         {onDelete && <DataTable.Title style={styles.actionCol}>{''}</DataTable.Title>}
       </DataTable.Header>
       {rows.map((recipe) => (
@@ -37,19 +45,34 @@ export function RecipeTable({ rows, onOpen, onDelete }: Props) {
               </Text>
             </View>
           </DataTable.Cell>
+          {cookbookName && <DataTable.Cell>{cookbookName(recipe) ?? '–'}</DataTable.Cell>}
           <DataTable.Cell>{labelOf(recipe.course_type_id) ?? '–'}</DataTable.Cell>
           <DataTable.Cell>
             {recipe.is_fast ? t('recipe.speed_fast') : t('recipe.speed_slow')}
           </DataTable.Cell>
           <DataTable.Cell>{recipe.side_dishes.join(', ') || '–'}</DataTable.Cell>
+          {onEdit && (
+            <View style={[styles.actionCol, styles.actionCell]}>
+              {canModify(recipe) && (
+                <IconButton
+                  icon="pencil-outline"
+                  size={20}
+                  onPress={() => onEdit(recipe.id)}
+                  accessibilityLabel={`${t('common.edit')}: ${recipe.name}`}
+                />
+              )}
+            </View>
+          )}
           {onDelete && (
             <View style={[styles.actionCol, styles.actionCell]}>
-              <IconButton
-                icon="delete-outline"
-                size={20}
-                onPress={() => onDelete(recipe)}
-                accessibilityLabel={`${t('common.delete')}: ${recipe.name}`}
-              />
+              {canModify(recipe) && (
+                <IconButton
+                  icon="delete-outline"
+                  size={20}
+                  onPress={() => onDelete(recipe)}
+                  accessibilityLabel={`${t('common.delete')}: ${recipe.name}`}
+                />
+              )}
             </View>
           )}
         </DataTable.Row>
@@ -59,7 +82,7 @@ export function RecipeTable({ rows, onOpen, onDelete }: Props) {
 }
 
 /** Phones: a simplified list — name, plus course and side dishes on one line. */
-export function RecipeCompactList({ rows, onOpen, onDelete }: Props) {
+export function RecipeCompactList({ rows, cookbookName, canModify, onOpen, onEdit, onDelete }: Props) {
   const t = useT();
   const theme = useTheme();
   const { labelOf } = useCourseTypes();
@@ -72,7 +95,11 @@ export function RecipeCompactList({ rows, onOpen, onDelete }: Props) {
           <List.Item
             title={recipe.name}
             titleNumberOfLines={2}
-            description={[labelOf(recipe.course_type_id), recipe.side_dishes.join(', ')]
+            description={[
+              cookbookName?.(recipe),
+              labelOf(recipe.course_type_id),
+              recipe.side_dishes.join(', '),
+            ]
               .filter(Boolean)
               .join(' · ')}
             onPress={() => onOpen(recipe.id)}
@@ -89,7 +116,15 @@ export function RecipeCompactList({ rows, onOpen, onDelete }: Props) {
                     <Icon source="lightning-bolt" size={20} color={theme.colors.primary} />
                   </View>
                 )}
-                {onDelete && (
+                {onEdit && canModify(recipe) && (
+                  <IconButton
+                    icon="pencil-outline"
+                    size={20}
+                    onPress={() => onEdit(recipe.id)}
+                    accessibilityLabel={`${t('common.edit')}: ${recipe.name}`}
+                  />
+                )}
+                {onDelete && canModify(recipe) && (
                   <IconButton
                     icon="delete-outline"
                     size={20}
@@ -112,7 +147,8 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   thumbSmall: { width: 36, height: 36, borderRadius: 6 },
   thumb: { width: 56, height: 56, marginLeft: 16, alignSelf: 'center', borderRadius: 8 },
-  actionCol: { flex: 0, width: 48 },
+  // Not `flex: 0`: on web that means a zero basis, which ignores the width and stacks the buttons.
+  actionCol: { flexGrow: 0, flexShrink: 0, flexBasis: 48 },
   actionCell: { justifyContent: 'center', alignItems: 'center' },
   compactItem: { paddingRight: 0 },
   compactRight: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40 },
