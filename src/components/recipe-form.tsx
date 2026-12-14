@@ -5,6 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Card, Chip, HelperText, Switch, Text, TextInput } from 'react-native-paper';
 
 import { IngredientEditor } from '@/components/ingredient-editor';
+import { PhotoInput } from '@/components/photo-input';
 import { SelectDialog } from '@/components/select-dialog';
 import { SideDishInput } from '@/components/side-dish-input';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
@@ -38,6 +39,7 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
     defaultValues,
   });
   const cookbookId = useWatch({ control, name: 'cookbook_id' });
+  const [imagePath, newImage] = useWatch({ control, name: ['image_path', 'new_image'] });
 
   // Only cookbooks the user may write to; keep the current one listed even if not.
   const writable = cookbooks.filter((c) => canEdit(c.role) || c.id === defaultValues.cookbook_id);
@@ -165,6 +167,20 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
               )}
             />
           </View>
+        </Card.Content>
+      </Card>
+
+      <Card mode="outlined">
+        <Card.Title title={t('recipe.photo')} titleVariant="titleMedium" />
+        <Card.Content>
+          <PhotoInput
+            path={imagePath}
+            newImage={newImage}
+            onChange={(path, picked) => {
+              setValue('image_path', path, { shouldDirty: true });
+              setValue('new_image', picked, { shouldDirty: true });
+            }}
+          />
         </Card.Content>
       </Card>
 

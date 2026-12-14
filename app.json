@@ -26,6 +26,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "A Kukta a receptfotók kiválasztásához éri el a képeidet.",
+          "cameraPermission": "A Kukta a receptfotók elkészítéséhez használja a kamerát.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",
