@@ -90,6 +90,10 @@ begin
 
   select id into v_invite from public.cookbook_invites;
   assert v_invite is not null, 'invitee sees invite';
+  assert (select cookbook_name from public.my_pending_invites()) = 'Saját receptek',
+    'my_pending_invites shows the cookbook name before joining';
+  assert (select invited_by_email from public.my_pending_invites()) = 'anna@example.com',
+    'my_pending_invites shows the inviter';
   assert public.accept_invite(v_invite) = v_cookbook, 'accept invite';
 
   assert (select count(*) from public.recipes) = 2, 'viewer reads shared recipes';
@@ -113,6 +117,19 @@ begin
   delete from public.cookbook_members where cookbook_id = v_cookbook and user_id = auth.uid();
   assert (select default_cookbook_id from public.profiles where user_id = auth.uid()) is null, 'leaving clears default';
   assert (select count(*) from public.recipes) = 0, 'after leaving, recipes hidden';
+end $$;
+
+-- Anna can invite Béla again after he left (the old invite was accepted).
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$ begin
+  insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+  values ((select v::uuid from ctx where k = 'cookbook'), 'bela@example.com', 'editor', auth.uid());
+  begin
+    insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+    values ((select v::uuid from ctx where k = 'cookbook'), 'bela@example.com', 'viewer', auth.uid());
+    assert false, 'second open invite to the same email must fail';
+  exception when unique_violation then null;
+  end;
 end $$;
 
 -- Anonymous: univ readable, recipes not.

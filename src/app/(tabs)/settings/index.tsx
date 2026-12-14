@@ -1,19 +1,148 @@
-import { Button, Card, Text } from 'react-native-paper';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Button, Card, Divider, HelperText, List, Snackbar, Portal, Text } from 'react-native-paper';
 
+import { TextPromptDialog } from '@/components/dialogs';
 import { Screen } from '@/components/screen';
-import { useT } from '@/i18n/i18n';
+import { SelectDialog } from '@/components/select-dialog';
+import {
+  useAnswerInvite,
+  useCreateCookbook,
+  useLanguages,
+  useMyInvites,
+  useUpdateProfile,
+} from '@/hooks/use-cookbook-admin';
+import { useCookbooks, useProfile } from '@/hooks/use-cookbooks';
+import { useI18n } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
-// Phase 4 adds default cookbook, language, cookbooks, members and invites.
 export default function SettingsScreen() {
-  const t = useT();
+  const { t, language, setLanguage } = useI18n();
   const { session } = useAuth();
+  const profile = useProfile();
+  const cookbooks = useCookbooks();
+  const languages = useLanguages();
+  const invites = useMyInvites();
+  const updateProfile = useUpdateProfile();
+  const answerInvite = useAnswerInvite();
+  const createCookbook = useCreateCookbook();
+
+  const [picker, setPicker] = useState<'cookbook' | 'language' | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [createKey, setCreateKey] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const list = cookbooks.data ?? [];
+  const defaultCookbook = list.find((c) => c.id === profile.data?.default_cookbook_id);
+
+  const saveProfile = async (changes: Parameters<typeof updateProfile.mutateAsync>[0]) => {
+    try {
+      await updateProfile.mutateAsync(changes);
+      setMessage(t('settings.saved'));
+    } catch {
+      setMessage(t('common.error'));
+    }
+  };
+
+  const answer = async (id: string, accept: boolean) => {
+    try {
+      await answerInvite.mutateAsync({ id, accept });
+    } catch {
+      setMessage(t('common.error'));
+    }
+  };
 
   return (
     <Screen>
-      <Card mode="contained">
-        <Card.Content style={{ gap: 4 }}>
+      {/* Invites addressed to me come first: they need an answer. */}
+      {(invites.data?.length ?? 0) > 0 && (
+        <Card mode="contained">
+          <Card.Title title={t('settings.invites')} titleVariant="titleMedium" left={(p) => <List.Icon {...p} icon="email-outline" />} />
+          <Card.Content style={styles.gap}>
+            {invites.data!.map((invite) => (
+              <View key={invite.id} style={styles.invite}>
+                <Text variant="bodyLarge">
+                  {t('settings.invite_from', {
+                    name: invite.invited_by_email ?? '?',
+                    cookbook: invite.cookbook_name,
+                  })}
+                </Text>
+                <Text variant="bodySmall">{t('settings.invite_role', { role: t(`role.${invite.role}`) })}</Text>
+                <View style={styles.actions}>
+                  <Button onPress={() => answer(invite.id, false)} disabled={answerInvite.isPending}>
+                    {t('settings.decline')}
+                  </Button>
+                  <Button mode="contained" onPress={() => answer(invite.id, true)} disabled={answerInvite.isPending}>
+                    {t('settings.accept')}
+                  </Button>
+                </View>
+              </View>
+            ))}
+          </Card.Content>
+        </Card>
+      )}
+
+      <Card mode="outlined">
+        <List.Section>
+          <List.Item
+            title={t('settings.default_cookbook')}
+            description={defaultCookbook?.name ?? '–'}
+            left={(p) => <List.Icon {...p} icon="star-outline" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => setPicker('cookbook')}
+            disabled={list.length === 0}
+          />
+          <Divider />
+          <List.Item
+            title={t('settings.language')}
+            description={t(`language.${language}`)}
+            left={(p) => <List.Icon {...p} icon="translate" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => setPicker('language')}
+          />
+        </List.Section>
+      </Card>
+
+      <Card mode="outlined">
+        <Card.Title title={t('settings.cookbooks')} titleVariant="titleMedium" />
+        {cookbooks.isPending && <ActivityIndicator style={styles.loading} />}
+        {cookbooks.error && <HelperText type="error">{t('common.error')}</HelperText>}
+        {list.map((cookbook, index) => (
+          <View key={cookbook.id}>
+            {index > 0 && <Divider />}
+            <List.Item
+              title={cookbook.name}
+              description={t(`role.${cookbook.role}`)}
+              left={(p) => <List.Icon {...p} icon={cookbook.role === 'owner' ? 'book-account' : 'book-open-variant'} />}
+              right={(p) => (
+                <View style={styles.row}>
+                  {cookbook.id === profile.data?.default_cookbook_id && <List.Icon {...p} icon="star" />}
+                  <List.Icon {...p} icon="chevron-right" />
+                </View>
+              )}
+              onPress={() =>
+                router.push({ pathname: '/settings/cookbooks/[id]', params: { id: cookbook.id } })
+              }
+            />
+          </View>
+        ))}
+        <Card.Actions>
+          <Button
+            icon="plus"
+            onPress={() => {
+              setCreateKey((k) => k + 1);
+              setCreating(true);
+            }}>
+            {t('settings.new_cookbook')}
+          </Button>
+        </Card.Actions>
+      </Card>
+
+      <Card mode="outlined">
+        <Card.Title title={t('settings.account')} titleVariant="titleMedium" />
+        <Card.Content style={styles.gap}>
           <Text variant="labelMedium">{t('settings.signed_in_as')}</Text>
           <Text variant="bodyLarge">{session?.user.email}</Text>
         </Card.Content>
@@ -23,6 +152,58 @@ export default function SettingsScreen() {
           </Button>
         </Card.Actions>
       </Card>
+
+      <SelectDialog
+        visible={picker === 'cookbook'}
+        title={t('settings.choose_default')}
+        options={list.map((c) => ({ value: c.id as string | null, label: c.name }))}
+        selected={profile.data?.default_cookbook_id ?? null}
+        onSelect={(id) => saveProfile({ default_cookbook_id: id })}
+        onDismiss={() => setPicker(null)}
+      />
+      <SelectDialog
+        visible={picker === 'language'}
+        title={t('settings.language')}
+        options={(languages.data ?? [language]).map((code) => ({ value: code, label: t(`language.${code}`) }))}
+        selected={language}
+        onSelect={(code) => {
+          setLanguage(code);
+          saveProfile({ language: code });
+        }}
+        onDismiss={() => setPicker(null)}
+      />
+      <TextPromptDialog
+        key={createKey}
+        visible={creating}
+        title={t('settings.new_cookbook')}
+        label={t('settings.cookbook_name')}
+        busy={createCookbook.isPending}
+        error={createCookbook.isError ? t('common.error') : null}
+        onSubmit={async (name) => {
+          try {
+            const created = await createCookbook.mutateAsync(name);
+            setCreating(false);
+            router.push({ pathname: '/settings/cookbooks/[id]', params: { id: created.id } });
+          } catch {
+            // The dialog shows the error.
+          }
+        }}
+        onDismiss={() => setCreating(false)}
+      />
+
+      <Portal>
+        <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={3000}>
+          {message ?? ''}
+        </Snackbar>
+      </Portal>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  gap: { gap: 4 },
+  invite: { gap: 2, paddingVertical: 4 },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  loading: { padding: 16 },
+});
