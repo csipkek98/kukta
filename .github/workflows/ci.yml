@@ -28,6 +28,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      # Supabase's ports (5432x) fall in Linux's ephemeral range, so an outgoing
+      # connection (e.g. an image pull) can grab one before the container binds it.
+      - name: Reserve Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Database + Auth (the smoke test needs the auth schema); applies all migrations.
       - run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Smoke test (RLS + RPCs, rolled back)

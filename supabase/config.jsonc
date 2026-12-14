@@ -468,7 +468,9 @@
   },
 
   "analytics": {
-    "enabled": true,
+    // Off: on Windows the log collector (Vector) restart-loops unless Docker's unauthenticated
+    // tcp://localhost:2375 port is exposed. Use `docker logs <container>` instead.
+    "enabled": false,
     "port": 54327,
     // Configure one of the supported backends: `postgres`, `bigquery`.
     "backend": "postgres"

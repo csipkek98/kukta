@@ -122,5 +122,31 @@ docker run -d --name kukta-web --restart unless-stopped -p 8080:80 \
 
 ## 3. Mobile apps
 
-Not released yet. The plan (store builds with EAS, app identifiers) is decided once the app
-is feature-complete. The native apps will use the same Supabase backend.
+### Android (APK you share yourself)
+
+The app is built in Expo's cloud (EAS) using the `preview` profile in `eas.json`, and uses the
+same Supabase backend as the web app. The backend must be reachable over **HTTPS** from the
+phones. Invitation e-mails open the web app, so that has to be online too.
+
+Once, after creating a free account at expo.dev:
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init        # links the project, writes its id to app.json
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://supabase.example.com --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_KEY --value sb_publishable_xxx --environment preview --visibility plaintext
+```
+
+Use the publishable (anon) key only, never the secret one. Then, for each release:
+
+```bash
+npx eas-cli@latest build -p android --profile preview
+```
+
+Open the link it prints on a phone and install the APK. Anyone with the link can download it,
+but only invited users can sign in. To require an Expo account for the download, turn off
+*Unauthenticated access to internal builds* in the project settings on expo.dev.
+
+### iOS
+
+Not released yet.
