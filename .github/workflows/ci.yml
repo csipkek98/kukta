@@ -45,3 +45,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t kukta-web .
+
+  deploy:
+    name: Deploy to server
+    needs: [app, database, docker]
+    # Only for pushes to main (never pull requests: this runs on the home server).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, kukta]
+    concurrency: deploy
+    steps:
+      - name: Update the server
+        shell: bash
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          cd "$DEPLOY_PATH"
+          git fetch origin main
+          git reset --hard origin/main
+          sh scripts/deploy.sh

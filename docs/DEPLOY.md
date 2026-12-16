@@ -150,3 +150,12 @@ but only invited users can sign in. To require an Expo account for the download,
 ### iOS
 
 Not released yet.
+
+### Automatic deploys (self-hosted GitHub runner)
+
+Pushes to `main` that pass CI are deployed by a GitHub Actions runner installed on the server
+(`deploy` job in `.github/workflows/ci.yml`, which runs `scripts/deploy.sh`). Setup: repo →
+Settings → Actions → Runners → *New self-hosted runner*, install it as a service with the
+label `kukta`, and add the repository variable `DEPLOY_PATH` (Settings → Secrets and variables
+→ Actions → Variables) with the clone's path on the server. Optional migration and Edge
+Function settings go in `.env.deploy` (see `scripts/deploy.sh`).
