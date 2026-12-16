@@ -78,6 +78,26 @@ Registered users invite others by e-mail (Settings, or when sharing a cookbook).
 Users → *Add user* → *Create new user*, with auto-confirm). Do not use the dashboard's
 *Send invitation* for this, as it skips the "choose a password" step.
 
+### Read-only accounts (test / demo users)
+
+A read-only account can browse the cookbooks it is a member of, and nothing else: no recipe
+edits, no new cookbooks, no invitations, no cart, no profile changes. The database enforces it
+(`profiles.is_read_only`), the app just hides the buttons.
+
+1. Create the account in the dashboard (Authentication → Users → *Add user* → *Create new user*,
+   with auto-confirm).
+2. Mark it read-only and give it a cookbook to look at (run from the repo, against the database
+   container; `supabase_db_kukta` in `scripts/run-sql.mjs` is the local one, on the server use
+   `docker exec -i <db-container> psql -U postgres -d postgres -v email=... -v cookbook=... -f -`
+   with `supabase/dev/make-read-only.sql` as input):
+
+   ```bash
+   node scripts/run-sql.mjs supabase/dev/make-read-only.sql test@example.com "cookbook=Csipke receptkönyv"
+   ```
+
+Undo: `update public.profiles set is_read_only = false where email = 'test@example.com';`
+After pulling this change also redeploy the `invite-user` Edge Function (it refuses read-only callers).
+
 ## 2. Kukta web container
 
 On the server, in a clone of this repository:

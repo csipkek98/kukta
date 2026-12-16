@@ -3,14 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
-/** Cookbooks the signed-in user is a member of, with their role. */
+/** Cookbooks the signed-in user is a member of, with their role (a read-only account is only ever a viewer). */
 export function useCookbooks() {
   const { session } = useAuth();
   const userId = session?.user.id;
+  const readOnly = useIsReadOnly();
 
   return useQuery({
     queryKey: ['cookbooks', userId],
     enabled: !!userId,
+    select: (cookbooks) => (readOnly ? cookbooks.map((c) => ({ ...c, role: 'viewer' })) : cookbooks),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('cookbooks')
@@ -37,11 +39,16 @@ export function useProfile() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, email, display_name, default_cookbook_id, language')
+        .select('user_id, email, display_name, default_cookbook_id, language, is_read_only')
         .eq('user_id', userId!)
         .single();
       if (error) throw error;
       return data;
     },
   });
+}
+
+/** True for a read-only account: the app hides everything that writes (the database refuses it anyway). */
+export function useIsReadOnly() {
+  return useProfile().data?.is_read_only ?? false;
 }

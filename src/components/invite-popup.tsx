@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 
 import { useAnswerInvite, useMyInvites } from '@/hooks/use-cookbook-admin';
+import { useIsReadOnly } from '@/hooks/use-cookbooks';
 import { useT } from '@/i18n/i18n';
 
 /**
@@ -12,9 +13,10 @@ export function InvitePopup() {
   const t = useT();
   const invites = useMyInvites();
   const answer = useAnswerInvite();
+  const readOnly = useIsReadOnly();
   const [postponed, setPostponed] = useState<string[]>([]);
 
-  const invite = invites.data?.find((i) => !postponed.includes(i.id));
+  const invite = readOnly ? undefined : invites.data?.find((i) => !postponed.includes(i.id));
   if (!invite) return null;
 
   const later = () => {

@@ -14,7 +14,7 @@ import {
   useMyInvites,
   useUpdateProfile,
 } from '@/hooks/use-cookbook-admin';
-import { useCookbooks, useProfile } from '@/hooks/use-cookbooks';
+import { useCookbooks, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
 import { useI18n } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +23,7 @@ export default function SettingsScreen() {
   const { t, language, setLanguage } = useI18n();
   const { session } = useAuth();
   const profile = useProfile();
+  const readOnly = useIsReadOnly();
   const cookbooks = useCookbooks();
   const languages = useLanguages();
   const invites = useMyInvites();
@@ -58,7 +59,7 @@ export default function SettingsScreen() {
   return (
     <Screen>
       {/* Invites addressed to me come first: they need an answer. */}
-      {(invites.data?.length ?? 0) > 0 && (
+      {!readOnly && (invites.data?.length ?? 0) > 0 && (
         <Card mode="contained">
           <Card.Title title={t('settings.invites')} titleVariant="titleMedium" left={(p) => <List.Icon {...p} icon="email-outline" />} />
           <Card.Content style={styles.gap}>
@@ -93,7 +94,7 @@ export default function SettingsScreen() {
             left={(p) => <List.Icon {...p} icon="star-outline" />}
             right={(p) => <List.Icon {...p} icon="chevron-right" />}
             onPress={() => setPicker('cookbook')}
-            disabled={list.length === 0}
+            disabled={readOnly || list.length === 0}
           />
           <Divider />
           <List.Item
@@ -129,19 +130,21 @@ export default function SettingsScreen() {
             />
           </View>
         ))}
-        <Card.Actions>
-          <Button
-            icon="plus"
-            onPress={() => {
-              setCreateKey((k) => k + 1);
-              setCreating(true);
-            }}>
-            {t('settings.new_cookbook')}
-          </Button>
-        </Card.Actions>
+        {!readOnly && (
+          <Card.Actions>
+            <Button
+              icon="plus"
+              onPress={() => {
+                setCreateKey((k) => k + 1);
+                setCreating(true);
+              }}>
+              {t('settings.new_cookbook')}
+            </Button>
+          </Card.Actions>
+        )}
       </Card>
 
-      <InviteUserCard />
+      {!readOnly && <InviteUserCard />}
 
       <Card mode="outlined">
         <Card.Title title={t('settings.account')} titleVariant="titleMedium" />
@@ -171,7 +174,8 @@ export default function SettingsScreen() {
         selected={language}
         onSelect={(code) => {
           setLanguage(code);
-          saveProfile({ language: code });
+          // A read-only account keeps the choice on this device only.
+          if (!readOnly) saveProfile({ language: code });
         }}
         onDismiss={() => setPicker(null)}
       />

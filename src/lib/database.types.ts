@@ -139,14 +139,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"language": string,"user_id": string
+                    "created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_read_only": boolean,"language": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"language"?: string,"user_id": string
+                    "created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_read_only"?: boolean,"language"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"language"?: string,"user_id"?: string
+                    "created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_read_only"?: boolean,"language"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -287,6 +287,9 @@ isOneToOne: false
       } },
 "has_cookbook_role":
 { Args: { "p_cookbook_id": string,"p_roles"?: (string)[] }; Returns: boolean
+                           },
+"is_read_only":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "invitable_users":
 { Args: { "p_cookbook_id": string }; Returns: {

@@ -185,6 +185,68 @@ do $$ begin
   end;
 end $$;
 
+-- Read-only account: Anna keeps her read access, but every write is refused.
+reset role;
+update public.profiles set is_read_only = true where user_id = '00000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_cookbook uuid := (select v::uuid from ctx where k = 'cookbook');
+  v_recipe uuid := (select v::uuid from ctx where k = 'recipe');
+  v_count int;
+begin
+  assert public.is_read_only(), 'flag is seen';
+  assert (select count(*) from public.recipes where cookbook_id = v_cookbook) = 2, 'read-only account still reads';
+
+  update public.recipes set name = 'Feltört' where id = v_recipe;
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'read-only: update blocked';
+  delete from public.recipes where id = v_recipe;
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'read-only: delete blocked';
+  delete from public.recipe_ingredients where recipe_id = v_recipe;
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'read-only: ingredient delete blocked';
+  update public.cookbooks set name = 'Feltört' where id = v_cookbook;
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'read-only: rename blocked';
+  update public.profiles set language = 'en' where user_id = auth.uid();
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'read-only: profile update blocked';
+
+  begin
+    perform public.save_recipe(jsonb_build_object('cookbook_id', v_cookbook, 'name', 'X'), '[]');
+    assert false, 'read-only: save_recipe must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+    values (v_cookbook, 'carla@example.com', 'viewer', auth.uid());
+    assert false, 'read-only: invite must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.create_cookbook('Új');
+    assert false, 'read-only: create_cookbook must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.add_to_cart(v_recipe);
+    assert false, 'read-only: add_to_cart must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.accept_invite(gen_random_uuid());
+    assert false, 'read-only: accept_invite must fail';
+  exception when insufficient_privilege then null;
+  end;
+  assert (select count(*) from public.invitable_users(v_cookbook)) = 0, 'read-only: no user list to invite from';
+end $$;
+
+reset role;
+update public.profiles set is_read_only = false where user_id = '00000000-0000-0000-0000-0000000000a1';
+
 -- Anonymous: univ readable, recipes not.
 reset role;
 set local role anon;

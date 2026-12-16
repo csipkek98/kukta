@@ -30,6 +30,7 @@ import {
   useRenameCookbook,
   useSetMemberRole,
 } from '@/hooks/use-cookbook-admin';
+import { useIsReadOnly } from '@/hooks/use-cookbooks';
 import { useT } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 
@@ -49,7 +50,8 @@ export default function CookbookScreen() {
 
   const detail = useCookbookDetail(id);
   const myRole = detail.data?.members.find((m) => m.user_id === me)?.role;
-  const isOwner = myRole === 'owner';
+  const readOnly = useIsReadOnly();
+  const isOwner = myRole === 'owner' && !readOnly;
   const invites = useCookbookInvites(id, isOwner);
 
   const rename = useRenameCookbook();
@@ -187,9 +189,11 @@ export default function CookbookScreen() {
       )}
 
       <View style={styles.danger}>
-        <Button icon="exit-run" mode="outlined" onPress={() => setPending({ kind: 'leave' })}>
-          {t('cookbook.leave')}
-        </Button>
+        {!readOnly && (
+          <Button icon="exit-run" mode="outlined" onPress={() => setPending({ kind: 'leave' })}>
+            {t('cookbook.leave')}
+          </Button>
+        )}
         {isOwner && (
           <Button icon="delete-outline" mode="outlined" textColor={theme.colors.error} onPress={() => setPending({ kind: 'delete' })}>
             {t('cookbook.delete')}
