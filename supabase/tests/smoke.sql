@@ -19,7 +19,13 @@ begin
     'profiles + default cookbooks created';
   assert (select count(*) from public.cookbook_members where user_id = any (v_users) and role = 'owner') = 2,
     'creators are owners';
+  assert (select count(*) from public.profiles where user_id = any (v_users) and can_invite) = 0,
+    'new accounts cannot invite by default';
 end $$;
+
+-- The rest of the test needs accounts that may invite.
+update public.profiles set can_invite = true
+where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2');
 
 -- Act as Anna.
 set local role authenticated;

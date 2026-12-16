@@ -108,7 +108,7 @@ the `invite-user` Edge Function answers 403. Run against the database:
 update public.profiles set can_invite = false where email = 'test2@example.com';
 ```
 
-Undo: the same with `can_invite = true`. Redeploy the `invite-user` Edge Function after pulling this change.
+New accounts start with `can_invite = false` (existing ones keep their value); grant it to an account with the same statement and `can_invite = true`. Redeploy the `invite-user` Edge Function after pulling this change.
 
 ## 2. Kukta web container
 
