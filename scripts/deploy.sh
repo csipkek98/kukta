@@ -22,6 +22,8 @@ if [ -n "${SUPABASE_DB_URL:-}" ]; then
   echo "==> Applying database migrations"
   echo "    URL: $SUPABASE_DB_URL"
   echo "    PGPASSWORD length: ${#PGPASSWORD} (compare with POSTGRES_PASSWORD in the Supabase .env)"
+  # The Supabase CLI reads its own variable; PGPASSWORD is kept for plain libpq tools.
+  export SUPABASE_DB_PASSWORD="${SUPABASE_DB_PASSWORD:-${PGPASSWORD:-}}"
   npx --yes supabase@latest db push --db-url "$SUPABASE_DB_URL" --yes
 fi
 
