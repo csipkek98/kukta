@@ -55,17 +55,13 @@ jobs:
     concurrency: deploy
     steps:
       - name: Update the server
-        shell: powershell
+        # cmd: PowerShell scripts are blocked by the server's execution policy, and plain
+        # "bash" there is the WSL launcher, so call Git for Windows' sh by its full path.
+        shell: cmd
         env:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
         run: |
-          # Git for Windows' sh (plain "bash" on this machine is the WSL launcher).
-          $sh = Join-Path $env:ProgramFiles 'Git\bin\sh.exe'
-          if (-not (Test-Path $sh)) { throw "Git for Windows sh not found at $sh" }
-          Set-Location $env:DEPLOY_PATH
-          git fetch origin main
-          if ($LASTEXITCODE) { throw 'git fetch failed' }
-          git reset --hard origin/main
-          if ($LASTEXITCODE) { throw 'git reset failed' }
-          & $sh scripts/deploy.sh
-          if ($LASTEXITCODE) { throw "deploy.sh failed ($LASTEXITCODE)" }
+          cd /d "%DEPLOY_PATH%" || exit /b 1
+          git fetch origin main || exit /b 1
+          git reset --hard origin/main || exit /b 1
+          "%ProgramFiles%\Git\bin\sh.exe" scripts/deploy.sh || exit /b 1
