@@ -4,7 +4,7 @@ import { Button, SegmentedButtons, Text } from 'react-native-paper';
 
 import { SelectDialog } from '@/components/select-dialog';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
-import type { Speed } from '@/hooks/use-recipes';
+import type { Source, Speed } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
 
 /** Picks a cookbook from the ones the user can read. */
@@ -52,6 +52,27 @@ export function SpeedPicker({ value, onChange }: { value: Speed; onChange: (spee
           { value: 'any', label: t('recipe.speed_any') },
           { value: 'fast', label: t('recipe.speed_fast'), icon: 'lightning-bolt' },
           { value: 'slow', label: t('recipe.speed_slow'), icon: 'clock-outline' },
+        ]}
+      />
+    </View>
+  );
+}
+
+/** Any / own / imported. */
+export function SourcePicker({ value, onChange }: { value: Source; onChange: (source: Source) => void }) {
+  const t = useT();
+  return (
+    <View style={{ gap: 4 }}>
+      <Text variant="labelMedium">{t('recipe.source')}</Text>
+      <SegmentedButtons
+        style={{ maxWidth: 420 }}
+        density="small"
+        value={value ?? 'any'}
+        onValueChange={(v) => onChange(v === 'any' ? null : (v as Source))}
+        buttons={[
+          { value: 'any', label: t('recipe.source_any') },
+          { value: 'own', label: t('recipe.source_own'), icon: 'home-outline' },
+          { value: 'imported', label: t('recipe.source_imported'), icon: 'download' },
         ]}
       />
     </View>

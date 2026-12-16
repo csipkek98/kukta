@@ -7,8 +7,10 @@ import { supabase } from '@/lib/supabase';
 export const PAGE_SIZES = [5, 10, 25, 50] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export type Speed = 'fast' | 'slow' | null;
+/** Own recipes, recipes imported from a web page, or both (null). */
+export type Source = 'own' | 'imported' | null;
 
-export type SortColumn = 'name' | 'cookbook' | 'course_type' | 'speed' | 'side_dishes';
+export type SortColumn = 'name' | 'cookbook' | 'course_type' | 'speed' | 'side_dishes' | 'source';
 export type RecipeSort = { column: SortColumn; ascending: boolean };
 
 export type RecipeListParams = {
@@ -16,6 +18,7 @@ export type RecipeListParams = {
   cookbookIds: string[];
   search: string;
   speed: Speed;
+  source: Source;
   courseTypeId: number | null;
   page: number; // 0-based
   pageSize: PageSize;
@@ -32,6 +35,7 @@ const SORT_KEYS: Record<SortColumn, { key: string; reversed?: boolean }> = {
   course_type: { key: 'course_types(sort_order)' },
   speed: { key: 'is_fast', reversed: true },
   side_dishes: { key: 'side_dishes' },
+  source: { key: 'is_imported' },
 };
 
 /**
@@ -45,7 +49,7 @@ export function containsPattern(text: string) {
 }
 
 export function useRecipeList(params: RecipeListParams) {
-  const { cookbookIds, search, speed, courseTypeId, page, pageSize, sort } = params;
+  const { cookbookIds, search, speed, source, courseTypeId, page, pageSize, sort } = params;
 
   return useQuery({
     queryKey: ['recipes', 'list', params],
@@ -55,7 +59,7 @@ export function useRecipeList(params: RecipeListParams) {
       let query = supabase
         .from('recipes')
         .select(
-          'id, cookbook_id, name, description, is_fast, course_type_id, side_dishes, image_path, cookbooks(name), course_types(sort_order)',
+          'id, cookbook_id, name, description, is_fast, is_imported, course_type_id, side_dishes, image_path, cookbooks(name), course_types(sort_order)',
           { count: 'exact' },
         )
         .in('cookbook_id', cookbookIds);
@@ -66,6 +70,7 @@ export function useRecipeList(params: RecipeListParams) {
         query = query.or(`name.ilike.${pattern},description.ilike.${pattern}`);
       }
       if (speed) query = query.eq('is_fast', speed === 'fast');
+      if (source) query = query.eq('is_imported', source === 'imported');
       if (courseTypeId != null) query = query.eq('course_type_id', courseTypeId);
 
       const from = page * pageSize;

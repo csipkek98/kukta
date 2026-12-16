@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 
-import type { Speed } from '@/hooks/use-recipes';
+import type { Source, Speed } from '@/hooks/use-recipes';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
@@ -30,6 +30,7 @@ export function useGenerateMenu() {
 export type RandomFilters = {
   cookbookId: string;
   speed: Speed;
+  source: Source;
   courseTypeId: number | null;
   sideDish: string | null;
 };
@@ -50,6 +51,7 @@ export function useRandomRecipe() {
           p_is_fast: filters.speed == null ? undefined : filters.speed === 'fast',
           p_course_type_id: filters.courseTypeId ?? undefined,
           p_side_dish: filters.sideDish ?? undefined,
+          p_imported: filters.source == null ? undefined : filters.source === 'imported',
           p_exclude: exclude,
         });
         if (error) throw error;

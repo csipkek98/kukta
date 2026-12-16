@@ -63,6 +63,7 @@ export function RecipeTable({
         <DataTable.Title {...sortable('side_dishes', sort, onSort)}>
           {t('recipe.side_dishes')}
         </DataTable.Title>
+        <DataTable.Title {...sortable('source', sort, onSort)}>{t('recipe.source')}</DataTable.Title>
         {onEdit && <DataTable.Title style={styles.actionCol}>{''}</DataTable.Title>}
         {onDelete && <DataTable.Title style={styles.actionCol}>{''}</DataTable.Title>}
       </DataTable.Header>
@@ -82,6 +83,7 @@ export function RecipeTable({
             {recipe.is_fast ? t('recipe.speed_fast') : t('recipe.speed_slow')}
           </DataTable.Cell>
           <DataTable.Cell>{recipe.side_dishes.join(', ') || '–'}</DataTable.Cell>
+          <DataTable.Cell>{recipe.is_imported ? t('recipe.source_imported') : t('recipe.source_own')}</DataTable.Cell>
           {onEdit && (
             <View style={[styles.actionCol, styles.actionCell]}>
               {canModify(recipe) && (
@@ -159,6 +161,11 @@ export function RecipeCompactList({
             }
             right={() => (
               <View style={styles.compactRight}>
+                {recipe.is_imported && (
+                  <View accessibilityLabel={t('recipe.source_imported')}>
+                    <Icon source="download" size={20} color={theme.colors.primary} />
+                  </View>
+                )}
                 {recipe.is_fast && (
                   <View accessibilityLabel={t('recipe.speed_fast')}>
                     <Icon source="lightning-bolt" size={20} color={theme.colors.primary} />

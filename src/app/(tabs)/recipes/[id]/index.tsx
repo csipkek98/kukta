@@ -76,6 +76,11 @@ export default function RecipeScreen() {
           <Chip icon={r.is_fast ? 'lightning-bolt' : 'clock-outline'} compact>
             {r.is_fast ? t('recipe.speed_fast') : t('recipe.speed_slow')}
           </Chip>
+          {r.is_imported && (
+            <Chip icon="download" compact>
+              {t('recipe.imported')}
+            </Chip>
+          )}
           {r.servings != null && (
             <Chip icon="account-group-outline" compact>
               {t('recipe.servings_count', { count: r.servings })}

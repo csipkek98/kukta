@@ -31,6 +31,7 @@ import {
   type RecipeListRow,
   type RecipeSort,
   type SortColumn,
+  type Source,
   type Speed,
 } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
@@ -48,6 +49,7 @@ export default function RecipesScreen() {
   const [searchInput, setSearchInput] = useState('');
   const search = useDebounced(searchInput.trim(), 300);
   const [speed, setSpeed] = useState<Speed>(null);
+  const [source, setSource] = useState<Source>(null);
   const [courseTypeId, setCourseTypeId] = useState<number | null>(null);
   const [pageSize, setPageSize] = useState<PageSize>(10);
   const [pickedSort, setSort] = useState<RecipeSort>({ column: 'name', ascending: true });
@@ -66,7 +68,7 @@ export default function RecipesScreen() {
     setSort({ column, ascending: column === sort.column ? !sort.ascending : true });
 
   // The page resets to the first one whenever the cookbook, filters, order or page size change.
-  const filterKey = JSON.stringify([cookbookIds, search, speed, courseTypeId, sort, pageSize]);
+  const filterKey = JSON.stringify([cookbookIds, search, speed, source, courseTypeId, sort, pageSize]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 0 });
   const page = pageState.key === filterKey ? pageState.page : 0;
   const setPage = (next: number) => setPageState({ key: filterKey, page: next });
@@ -75,13 +77,14 @@ export default function RecipesScreen() {
     cookbookIds,
     search,
     speed,
+    source,
     courseTypeId,
     page,
     pageSize,
     sort,
   });
 
-  const activeFilterCount = (speed ? 1 : 0) + (courseTypeId != null ? 1 : 0);
+  const activeFilterCount = (speed ? 1 : 0) + (source ? 1 : 0) + (courseTypeId != null ? 1 : 0);
   const hasFilters = activeFilterCount > 0 || search !== '';
   const count = list.data?.count ?? 0;
   const rows = list.data?.rows ?? [];
@@ -92,6 +95,7 @@ export default function RecipesScreen() {
   const clearFilters = () => {
     setSearchInput('');
     setSpeed(null);
+    setSource(null);
     setCourseTypeId(null);
   };
   const openRecipe = (id: string) => router.push({ pathname: '/recipes/[id]', params: { id } });
@@ -149,6 +153,8 @@ export default function RecipesScreen() {
     <RecipeFilters
       speed={speed}
       onSpeedChange={setSpeed}
+      source={source}
+      onSourceChange={setSource}
       courseTypeId={courseTypeId}
       onCourseTypeChange={setCourseTypeId}
     />

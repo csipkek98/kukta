@@ -5,13 +5,13 @@ import { Button, Card, Checkbox, Chip, HelperText, Text } from 'react-native-pap
 
 import { AddToCartButton } from '@/components/add-to-cart-button';
 import { ChipRow } from '@/components/chip-row';
-import { CookbookPicker, SpeedPicker } from '@/components/inspiration-controls';
+import { CookbookPicker, SourcePicker, SpeedPicker } from '@/components/inspiration-controls';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
 import { useRandomRecipe, useSideDishOptions } from '@/hooks/use-inspiration';
 import { useCourseTypes } from '@/hooks/use-lookups';
-import type { Speed } from '@/hooks/use-recipes';
+import type { Source, Speed } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
 import { formatIngredient } from '@/lib/format';
 import { unitLabel } from '@/lib/units';
@@ -25,6 +25,7 @@ export default function RandomRecipeScreen() {
   const [pickedCookbookId, setCookbookId] = useState<string | null>(null);
   const cookbookId = pickedCookbookId ?? active.cookbook?.id;
   const [speed, setSpeed] = useState<Speed>(null);
+  const [source, setSource] = useState<Source>(null);
   const [courseTypeId, setCourseTypeId] = useState<number | null>(null);
   const [pickedSideDish, setSideDish] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ export default function RandomRecipeScreen() {
   const roll = () => {
     if (!cookbookId) return;
     random.mutate({
-      filters: { cookbookId, speed, courseTypeId, sideDish },
+      filters: { cookbookId, speed, source, courseTypeId, sideDish },
       previousId: recipe?.id,
     });
   };
@@ -62,6 +63,7 @@ export default function RandomRecipeScreen() {
         <Card.Content style={styles.controls}>
           <CookbookPicker value={cookbookId} onChange={setCookbookId} />
           <SpeedPicker value={speed} onChange={setSpeed} />
+          <SourcePicker value={source} onChange={setSource} />
 
           <View style={styles.gap}>
             <Text variant="labelMedium">{t('recipe.course_type')}</Text>
@@ -135,6 +137,11 @@ export default function RandomRecipeScreen() {
               <Chip compact icon={recipe.is_fast ? 'lightning-bolt' : 'clock-outline'}>
                 {recipe.is_fast ? t('recipe.speed_fast') : t('recipe.speed_slow')}
               </Chip>
+              {recipe.is_imported && (
+                <Chip compact icon="download">
+                  {t('recipe.imported')}
+                </Chip>
+              )}
               {recipe.servings != null && (
                 <Chip compact icon="account-group-outline">
                   {t('recipe.servings_count', { count: recipe.servings })}

@@ -27,6 +27,8 @@ export const recipeFormSchema = z.object({
   description: z.string(),
   instructions: z.string(),
   is_fast: z.boolean(),
+  // Read from a web page (see use-import-recipe); kept when the recipe is edited.
+  is_imported: z.boolean(),
   course_type_id: z.number().nullable(),
   side_dishes: z.array(z.string()),
   servings: z.string().refine((s) => blank(s) || /^[1-9]\d{0,3}$/.test(s.trim()), {
@@ -55,6 +57,7 @@ export function emptyRecipe(cookbookId: string): RecipeFormValues {
     description: '',
     instructions: '',
     is_fast: false,
+    is_imported: false,
     course_type_id: null,
     side_dishes: [],
     servings: '',
@@ -70,6 +73,7 @@ type StoredRecipe = {
   description: string | null;
   instructions: string | null;
   is_fast: boolean;
+  is_imported: boolean;
   course_type_id: number | null;
   side_dishes: string[];
   servings: number | null;
@@ -89,6 +93,7 @@ export function recipeToForm(recipe: StoredRecipe): RecipeFormValues {
     description: recipe.description ?? '',
     instructions: recipe.instructions ?? '',
     is_fast: recipe.is_fast,
+    is_imported: recipe.is_imported,
     course_type_id: recipe.course_type_id,
     side_dishes: recipe.side_dishes,
     servings: recipe.servings != null ? String(recipe.servings) : '',
@@ -113,6 +118,7 @@ export function formToPayload(values: RecipeFormValues, id?: string) {
       description: values.description.trim(),
       instructions: values.instructions.trim(),
       is_fast: values.is_fast,
+      is_imported: values.is_imported,
       course_type_id: values.course_type_id,
       side_dishes: values.side_dishes,
       servings: blank(values.servings) ? null : Number(values.servings.trim()),

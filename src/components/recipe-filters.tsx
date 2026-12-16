@@ -2,18 +2,27 @@ import { StyleSheet, View } from 'react-native';
 import { Chip, SegmentedButtons } from 'react-native-paper';
 
 import { ChipRow } from '@/components/chip-row';
-import type { Speed } from '@/hooks/use-recipes';
+import type { Source, Speed } from '@/hooks/use-recipes';
 import { useCourseTypes } from '@/hooks/use-lookups';
 import { useT } from '@/i18n/i18n';
 
 type Props = {
   speed: Speed;
   onSpeedChange: (speed: Speed) => void;
+  source: Source;
+  onSourceChange: (source: Source) => void;
   courseTypeId: number | null;
   onCourseTypeChange: (id: number | null) => void;
 };
 
-export function RecipeFilters({ speed, onSpeedChange, courseTypeId, onCourseTypeChange }: Props) {
+export function RecipeFilters({
+  speed,
+  onSpeedChange,
+  source,
+  onSourceChange,
+  courseTypeId,
+  onCourseTypeChange,
+}: Props) {
   const t = useT();
   const { courseTypes } = useCourseTypes();
 
@@ -28,6 +37,17 @@ export function RecipeFilters({ speed, onSpeedChange, courseTypeId, onCourseType
           { value: 'any', label: t('recipe.speed_any') },
           { value: 'fast', label: t('recipe.speed_fast'), icon: 'lightning-bolt' },
           { value: 'slow', label: t('recipe.speed_slow'), icon: 'clock-outline' },
+        ]}
+      />
+      <SegmentedButtons
+        style={styles.speed}
+        density="small"
+        value={source ?? 'any'}
+        onValueChange={(value) => onSourceChange(value === 'any' ? null : (value as Source))}
+        buttons={[
+          { value: 'any', label: t('recipe.source_any') },
+          { value: 'own', label: t('recipe.source_own'), icon: 'home-outline' },
+          { value: 'imported', label: t('recipe.source_imported'), icon: 'download' },
         ]}
       />
       {/* Course types as chips: they work on every screen size, unlike a long menu. */}
