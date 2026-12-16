@@ -39,7 +39,7 @@ export function useProfile() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, email, display_name, default_cookbook_id, language, is_read_only')
+        .select('user_id, email, display_name, default_cookbook_id, language, is_read_only, can_invite')
         .eq('user_id', userId!)
         .single();
       if (error) throw error;
@@ -51,4 +51,10 @@ export function useProfile() {
 /** True for a read-only account: the app hides everything that writes (the database refuses it anyway). */
 export function useIsReadOnly() {
   return useProfile().data?.is_read_only ?? false;
+}
+
+/** False for a read-only account and for one with can_invite = false: the app hides every invite control (the database refuses it anyway). */
+export function useCanInvite() {
+  const profile = useProfile().data;
+  return !!profile && !profile.is_read_only && profile.can_invite;
 }

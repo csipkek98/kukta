@@ -30,7 +30,7 @@ import {
   useRenameCookbook,
   useSetMemberRole,
 } from '@/hooks/use-cookbook-admin';
-import { useIsReadOnly } from '@/hooks/use-cookbooks';
+import { useCanInvite, useIsReadOnly } from '@/hooks/use-cookbooks';
 import { useT } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 
@@ -52,6 +52,7 @@ export default function CookbookScreen() {
   const myRole = detail.data?.members.find((m) => m.user_id === me)?.role;
   const readOnly = useIsReadOnly();
   const isOwner = myRole === 'owner' && !readOnly;
+  const canInvite = useCanInvite();
   const invites = useCookbookInvites(id, isOwner);
 
   const rename = useRenameCookbook();
@@ -155,7 +156,7 @@ export default function CookbookScreen() {
         })}
       </Card>
 
-      {isOwner && (
+      {isOwner && canInvite && (
         <Card mode="outlined">
           <Card.Title title={t('cookbook.invite')} titleVariant="titleMedium" />
           <InviteMemberList

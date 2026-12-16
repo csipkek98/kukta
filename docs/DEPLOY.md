@@ -98,6 +98,18 @@ edits, no new cookbooks, no invitations, no cart, no profile changes. The databa
 Undo: `update public.profiles set is_read_only = false where email = 'test@example.com';`
 After pulling this change also redeploy the `invite-user` Edge Function (it refuses read-only callers).
 
+### Accounts that cannot invite
+
+An account can be allowed to do everything except inviting people (neither to a cookbook nor
+to register): it loses the invite cards in the app, the database refuses its invitations and
+the `invite-user` Edge Function answers 403. Run against the database:
+
+```sql
+update public.profiles set can_invite = false where email = 'test2@example.com';
+```
+
+Undo: the same with `can_invite = true`. Redeploy the `invite-user` Edge Function after pulling this change.
+
 ## 2. Kukta web container
 
 On the server, in a clone of this repository:

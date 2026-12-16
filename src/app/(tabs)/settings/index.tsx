@@ -14,7 +14,7 @@ import {
   useMyInvites,
   useUpdateProfile,
 } from '@/hooks/use-cookbook-admin';
-import { useCookbooks, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
+import { useCanInvite, useCookbooks, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
 import { useI18n } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +24,7 @@ export default function SettingsScreen() {
   const { session } = useAuth();
   const profile = useProfile();
   const readOnly = useIsReadOnly();
+  const canInvite = useCanInvite();
   const cookbooks = useCookbooks();
   const languages = useLanguages();
   const invites = useMyInvites();
@@ -144,7 +145,7 @@ export default function SettingsScreen() {
         )}
       </Card>
 
-      {!readOnly && <InviteUserCard />}
+      {canInvite && <InviteUserCard />}
 
       <Card mode="outlined">
         <Card.Title title={t('settings.account')} titleVariant="titleMedium" />

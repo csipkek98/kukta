@@ -247,6 +247,33 @@ end $$;
 reset role;
 update public.profiles set is_read_only = false where user_id = '00000000-0000-0000-0000-0000000000a1';
 
+-- Account with can_invite = false: everything else works, inviting does not.
+reset role;
+update public.profiles set can_invite = false where user_id = '00000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_cookbook uuid := (select v::uuid from ctx where k = 'cookbook');
+  v_recipe uuid := (select v::uuid from ctx where k = 'recipe');
+  v_count int;
+begin
+  assert not public.can_invite(), 'no-invite flag is seen';
+  update public.recipes set name = name where id = v_recipe;
+  get diagnostics v_count = row_count;
+  assert v_count = 1, 'no-invite account can still edit';
+  begin
+    insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+    values (v_cookbook, 'dora@example.com', 'viewer', auth.uid());
+    assert false, 'no-invite: invite must fail';
+  exception when insufficient_privilege then null;
+  end;
+  assert (select count(*) from public.invitable_users(v_cookbook)) = 0, 'no-invite: no user list to invite from';
+end $$;
+
+reset role;
+update public.profiles set can_invite = true where user_id = '00000000-0000-0000-0000-0000000000a1';
+
 -- Anonymous: univ readable, recipes not.
 reset role;
 set local role anon;

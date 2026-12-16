@@ -1,6 +1,6 @@
 // Sends a registration invitation by e-mail. Sign-ups are disabled in Auth, so
 // this is the only way (besides the server admin) to get a new account.
-// Any signed-in user may invite, except read-only accounts.
+// Any signed-in user may invite, except read-only accounts and accounts with can_invite = false.
 import { withSupabase } from 'npm:@supabase/server@1';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -11,17 +11,17 @@ export default {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
     if (!EMAIL.test(email)) return Response.json({ error: 'invalid_email' }, { status: 400 });
 
-    // Read-only accounts (profiles.is_read_only) must not invite anyone.
+    // Read-only accounts (profiles.is_read_only) and accounts with profiles.can_invite = false must not invite anyone.
     const { data: profile, error: profileError } = await ctx.supabaseAdmin
       .from('profiles')
-      .select('is_read_only')
+      .select('is_read_only, can_invite')
       .eq('user_id', ctx.userClaims?.sub ?? '')
       .maybeSingle();
     if (profileError) {
       console.error('profile lookup failed', profileError.message);
       return Response.json({ error: 'invite_failed' }, { status: 500 });
     }
-    if (profile?.is_read_only !== false) return Response.json({ error: 'forbidden' }, { status: 403 });
+    if (profile?.is_read_only !== false || profile?.can_invite !== true) return Response.json({ error: 'forbidden' }, { status: 403 });
 
     // The link in the e-mail opens the Auth "Site URL" (the web app). needs_password
     // makes the app ask for a password first; invited_by is shown in the e-mail.
