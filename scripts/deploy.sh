@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs ON THE SERVER, in the clone of the repo (the GitHub Action calls it over SSH).
 # Optional settings go in .env.deploy next to this repo's docker-compose.yml (not committed):
-#   SUPABASE_DB_URL=postgresql://postgres.<tenant>@localhost:5432/postgres     # apply new migrations
-#   PGPASSWORD=<raw password, no URL-encoding needed>                           # used with the URL above
+#   SUPABASE_DB_CONTAINER=supabase-db                                           # apply new migrations via this container
+#   (alternative: SUPABASE_DB_URL=... plus PGPASSWORD='...' to use the Supabase CLI)
 #   SUPABASE_FUNCTIONS_DIR=/path/to/supabase/docker/volumes/functions           # self-hosted Edge Functions
 #   SUPABASE_DOCKER_DIR=/path/to/supabase/docker                                # to restart the functions service
 set -eu
@@ -18,11 +18,25 @@ fi
 git fetch origin main
 git reset --hard origin/main
 
-if [ -n "${SUPABASE_DB_URL:-}" ]; then
+if [ -n "${SUPABASE_DB_CONTAINER:-}" ]; then
+  # Apply new migrations through the Supabase database container (its own PGPASSWORD is used).
+  echo "==> Applying database migrations (container $SUPABASE_DB_CONTAINER)"
+  dbsql() { docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtAX "$@"; }
+  applied=$(dbsql -c "select version from supabase_migrations.schema_migrations") || {
+    echo "Cannot read supabase_migrations.schema_migrations; refusing to guess which migrations ran." >&2
+    exit 1
+  }
+  for f in supabase/migrations/*.sql; do
+    base=$(basename "$f" .sql)
+    version=${base%%_*}
+    name=${base#*_}
+    if printf '%s\n' "$applied" | grep -qx "$version"; then continue; fi
+    echo "    applying $base"
+    tr -d '\r' < "$f" | dbsql -1 -f -
+    dbsql -c "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$name')"
+  done
+elif [ -n "${SUPABASE_DB_URL:-}" ]; then
   echo "==> Applying database migrations"
-  echo "    URL: $SUPABASE_DB_URL"
-  echo "    PGPASSWORD length: ${#PGPASSWORD} (compare with POSTGRES_PASSWORD in the Supabase .env)"
-  # The Supabase CLI reads its own variable; PGPASSWORD is kept for plain libpq tools.
   export SUPABASE_DB_PASSWORD="${SUPABASE_DB_PASSWORD:-${PGPASSWORD:-}}"
   npx --yes supabase@latest db push --db-url "$SUPABASE_DB_URL" --yes
 fi
