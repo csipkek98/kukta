@@ -1,0 +1,29 @@
+name: Android APK
+
+# Manual trigger: GitHub -> Actions -> "Android APK" -> Run workflow.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK on EAS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --ignore-scripts
+      # --no-wait: queue the build on EAS and finish; the install link is in the job summary.
+      - name: Start EAS build
+        run: eas build --platform android --profile preview --non-interactive --no-wait --json | tee build.json
+      - name: Show build link
+        run: |
+          URL=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).buildDetailsPageUrl)")
+          echo "### APK build queued" >> "$GITHUB_STEP_SUMMARY"
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
