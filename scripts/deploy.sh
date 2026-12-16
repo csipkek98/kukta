@@ -20,6 +20,8 @@ git reset --hard origin/main
 
 if [ -n "${SUPABASE_DB_URL:-}" ]; then
   echo "==> Applying database migrations"
+  echo "    URL: $SUPABASE_DB_URL"
+  echo "    PGPASSWORD length: ${#PGPASSWORD} (compare with POSTGRES_PASSWORD in the Supabase .env)"
   npx --yes supabase@latest db push --db-url "$SUPABASE_DB_URL" --yes
 fi
 
