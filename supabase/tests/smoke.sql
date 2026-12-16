@@ -280,6 +280,52 @@ end $$;
 reset role;
 update public.profiles set can_invite = true where user_id = '00000000-0000-0000-0000-0000000000a1';
 
+-- Admin: only an admin lists accounts and changes permissions.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+begin
+  assert not public.is_admin(), 'new accounts are not admins';
+  begin
+    perform * from public.admin_list_users();
+    assert false, 'non-admin: admin_list_users must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.admin_set_permissions('00000000-0000-0000-0000-0000000000b2', true, true, false);
+    assert false, 'non-admin: admin_set_permissions must fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.profiles set is_admin = true where user_id = auth.uid();
+    assert false, 'users cannot grant themselves admin';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+update public.profiles set is_admin = true where user_id = '00000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+begin
+  assert (select count(*) from public.admin_list_users() where email in ('anna@example.com', 'bela@example.com')) = 2,
+    'admin lists every account';
+  perform public.admin_set_permissions('00000000-0000-0000-0000-0000000000b2', true, false, false);
+  assert (select is_read_only and not can_invite from public.admin_list_users() where email = 'bela@example.com'),
+    'admin changed the permissions';
+  begin
+    perform public.admin_set_permissions('00000000-0000-0000-0000-0000000000a1', false, true, false);
+    assert false, 'admin cannot remove their own admin right';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+update public.profiles set is_admin = false, is_read_only = false, can_invite = true
+where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2');
+
 -- Anonymous: univ readable, recipes not.
 reset role;
 set local role anon;

@@ -139,14 +139,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "can_invite": boolean,"created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_read_only": boolean,"language": string,"user_id": string
+                    "can_invite": boolean,"created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_admin": boolean,"is_read_only": boolean,"language": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_invite"?: boolean,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_read_only"?: boolean,"language"?: string,"user_id": string
+                    "can_invite"?: boolean,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"user_id": string
                   }
                   Update: {
-                    "can_invite"?: boolean,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_read_only"?: boolean,"language"?: string,"user_id"?: string
+                    "can_invite"?: boolean,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -287,6 +287,17 @@ isOneToOne: false
       } },
 "has_cookbook_role":
 { Args: { "p_cookbook_id": string,"p_roles"?: (string)[] }; Returns: boolean
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"admin_list_users":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_invite": boolean,"created_at": string,"display_name": string | null,"email": string | null,"is_admin": boolean,"is_read_only": boolean,"user_id": string
+            }[]
+                           },
+"admin_set_permissions":
+{ Args: { "p_can_invite": boolean,"p_is_admin": boolean,"p_is_read_only": boolean,"p_user_id": string }; Returns: undefined
                            },
 "can_invite":
 { Args: Record<PropertyKey, never>; Returns: boolean

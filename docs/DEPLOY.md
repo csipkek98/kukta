@@ -110,6 +110,16 @@ update public.profiles set can_invite = false where email = 'test2@example.com';
 
 New accounts start with `can_invite = false` (existing ones keep their value); grant it to an account with the same statement and `can_invite = true`. Redeploy the `invite-user` Edge Function after pulling this change.
 
+### Admin accounts
+
+An admin sees **Users and permissions** in Settings and can switch read-only, can_invite and admin per account (the database refuses everybody else; an admin cannot remove their own admin right). Make the first admin against the database:
+
+```sql
+update public.profiles set is_admin = true where email = 'you@example.com';
+```
+
+or locally: `node scripts/run-sql.mjs supabase/dev/make-admin.sql you@example.com`.
+
 ## 2. Kukta web container
 
 On the server, in a clone of this repository:

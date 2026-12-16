@@ -14,6 +14,8 @@ export default function SettingsLayout() {
         options={{ title: t('tab.settings'), headerLargeTitle: Platform.OS === 'ios' }}
       />
       <Stack.Screen name="cookbooks/[id]" options={{ title: t('cookbook.title') }} />
+      <Stack.Screen name="users/index" options={{ title: t('admin.title') }} />
+      <Stack.Screen name="users/[id]" options={{ title: t('admin.title') }} />
     </Stack>
   );
 }

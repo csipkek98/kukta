@@ -14,7 +14,7 @@ import {
   useMyInvites,
   useUpdateProfile,
 } from '@/hooks/use-cookbook-admin';
-import { useCanInvite, useCookbooks, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
+import { useCanInvite, useCookbooks, useIsAdmin, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
 import { useI18n } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +25,7 @@ export default function SettingsScreen() {
   const profile = useProfile();
   const readOnly = useIsReadOnly();
   const canInvite = useCanInvite();
+  const isAdmin = useIsAdmin();
   const cookbooks = useCookbooks();
   const languages = useLanguages();
   const invites = useMyInvites();
@@ -144,6 +145,17 @@ export default function SettingsScreen() {
           </Card.Actions>
         )}
       </Card>
+
+      {isAdmin && (
+        <Card mode="outlined">
+          <List.Item
+            title={t('admin.entry')}
+            left={(p) => <List.Icon {...p} icon="shield-account-outline" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/settings/users')}
+          />
+        </Card>
+      )}
 
       {canInvite && <InviteUserCard />}
 
