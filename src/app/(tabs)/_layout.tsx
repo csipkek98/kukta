@@ -6,6 +6,9 @@ import { ActiveCookbookProvider } from '@/hooks/use-active-cookbook';
 import { useProfile } from '@/hooks/use-cookbooks';
 import { useI18n } from '@/i18n/i18n';
 
+// Landing tab: without an anchor the tabs open on the first route alphabetically (cart).
+export const unstable_settings = { anchor: 'recipes' };
+
 export default function TabsLayout() {
   return (
     <ActiveCookbookProvider>
