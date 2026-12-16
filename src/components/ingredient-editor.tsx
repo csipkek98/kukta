@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Controller,
   useFieldArray,
@@ -9,12 +9,12 @@ import {
   type UseFormSetValue,
 } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
-import { Button, Divider, HelperText, IconButton, TextInput } from 'react-native-paper';
+import { Button, Chip, Divider, HelperText, IconButton, TextInput } from 'react-native-paper';
 
-import { SelectDialog } from '@/components/select-dialog';
 import { useT } from '@/i18n/i18n';
 import { emptyIngredient, type RecipeFormValues } from '@/lib/recipe-form';
 import { supabase } from '@/lib/supabase';
+import { unitLabel } from '@/lib/units';
 
 type Props = {
   control: Control<RecipeFormValues>;
@@ -23,14 +23,23 @@ type Props = {
   setValue: UseFormSetValue<RecipeFormValues>;
 };
 
+/** Standard units (sorted) followed by custom units already used in recipes. */
 function useUnits() {
   return useQuery({
     queryKey: ['units'],
-    staleTime: Infinity,
+    staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from('units').select('code').order('sort_order');
-      if (error) throw error;
-      return data.map((u) => u.code);
+      const [standard, used] = await Promise.all([
+        supabase.from('units').select('code').order('sort_order'),
+        supabase.from('recipe_ingredients').select('unit_code').not('unit_code', 'is', null).limit(1000),
+      ]);
+      if (standard.error) throw standard.error;
+      const codes = standard.data.map((u) => u.code);
+      const custom = new Set<string>();
+      for (const row of used.data ?? []) {
+        if (row.unit_code && !codes.includes(row.unit_code)) custom.add(row.unit_code);
+      }
+      return [...codes, ...[...custom].sort((a, b) => a.localeCompare(b, 'hu'))];
     },
   });
 }
@@ -41,12 +50,21 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
   const units = useUnits();
   const { fields, append, remove, move } = useFieldArray({ control, name: 'ingredients' });
   const ingredients = useWatch({ control, name: 'ingredients' });
-  const [unitPickerFor, setUnitPickerFor] = useState<number | null>(null);
+  const [unitText, setUnitText] = useState<Record<string, string>>({});
+  const [focusedUnit, setFocusedUnit] = useState<number | null>(null);
 
-  const unitOptions = [
-    { value: null as string | null, label: t('recipe.no_unit') },
-    ...(units.data ?? []).map((code) => ({ value: code as string | null, label: t(`unit.${code}`) })),
-  ];
+  const unitOptions = useMemo(
+    () => (units.data ?? []).map((code) => ({ code, label: unitLabel(t, code) ?? code })),
+    [units.data, t],
+  );
+
+  /** A typed label maps back to its standard code; anything else is a custom unit. */
+  const toCode = (text: string) => {
+    const typed = text.trim();
+    if (!typed) return null;
+    const match = unitOptions.find((o) => o.label.toLowerCase() === typed.toLowerCase());
+    return match ? match.code : typed.slice(0, 30);
+  };
 
   return (
     <View style={styles.container}>
@@ -77,15 +95,29 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
                 <Controller
                   control={control}
                   name={`ingredients.${index}.unit_code`}
-                  render={({ field: { value } }) => (
-                    <Button
+                  render={({ field: { value, onChange, onBlur } }) => (
+                    <TextInput
                       mode="outlined"
-                      compact
+                      dense
+                      label={t('recipe.unit')}
+                      value={unitText[field.id] ?? unitLabel(t, value) ?? ''}
+                      onChangeText={(text) => {
+                        setUnitText((prev) => ({ ...prev, [field.id]: text }));
+                        onChange(toCode(text));
+                      }}
+                      onFocus={() => setFocusedUnit(index)}
+                      onBlur={() => {
+                        onBlur();
+                        setUnitText((prev) => {
+                          const { [field.id]: _, ...rest } = prev;
+                          return rest;
+                        });
+                        // Let a tap on a suggestion land before the list disappears.
+                        setTimeout(() => setFocusedUnit((i) => (i === index ? null : i)), 150);
+                      }}
+                      autoCapitalize="none"
                       style={styles.unit}
-                      onPress={() => setUnitPickerFor(index)}
-                      accessibilityLabel={t('recipe.unit')}>
-                      {value ? t(`unit.${value}`) : '–'}
-                    </Button>
+                    />
                   )}
                 />
               </View>
@@ -143,6 +175,33 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
                 />
               </View>
             </View>
+            {focusedUnit === index && (
+              <View style={styles.suggestions}>
+                {unitOptions
+                  .filter((o) => {
+                    const typed = (unitText[field.id] ?? unitLabel(t, ingredients?.[index]?.unit_code) ?? '')
+                      .trim()
+                      .toLowerCase();
+                    return o.label.toLowerCase().includes(typed) && o.label.toLowerCase() !== typed;
+                  })
+                  .slice(0, 8)
+                  .map((o) => (
+                    <Chip
+                      key={o.code}
+                      compact
+                      onPress={() => {
+                        setValue(`ingredients.${index}.unit_code`, o.code, { shouldDirty: true });
+                        setUnitText((prev) => {
+                          const { [field.id]: _, ...rest } = prev;
+                          return rest;
+                        });
+                        setFocusedUnit(null);
+                      }}>
+                      {o.label}
+                    </Chip>
+                  ))}
+              </View>
+            )}
             {rowErrors?.quantity?.message && (
               <HelperText type="error">{t(rowErrors.quantity.message)}</HelperText>
             )}
@@ -156,18 +215,6 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
       <Button icon="plus" mode="text" style={styles.add} onPress={() => append(emptyIngredient())}>
         {t('recipe.add_ingredient')}
       </Button>
-
-      <SelectDialog
-        visible={unitPickerFor !== null}
-        title={t('recipe.unit')}
-        options={unitOptions}
-        selected={unitPickerFor !== null ? (ingredients?.[unitPickerFor]?.unit_code ?? null) : null}
-        onSelect={(code) => {
-          if (unitPickerFor === null) return;
-          setValue(`ingredients.${unitPickerFor}.unit_code`, code, { shouldDirty: true });
-        }}
-        onDismiss={() => setUnitPickerFor(null)}
-      />
     </View>
   );
 }
@@ -180,7 +227,8 @@ const styles = StyleSheet.create({
   fieldsWide: { flexWrap: 'nowrap' },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   quantity: { width: 112 },
-  unit: { minWidth: 72, marginTop: 6 },
+  unit: { width: 96 },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   name: { flexGrow: 2, flexBasis: 160, minWidth: 140 },
   note: { flexGrow: 1, flexBasis: 120, minWidth: 120 },
   actions: { flexDirection: 'row', marginLeft: 'auto' },

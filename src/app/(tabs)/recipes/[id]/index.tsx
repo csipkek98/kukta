@@ -11,6 +11,7 @@ import { useCourseTypes } from '@/hooks/use-lookups';
 import { useRecipe } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
 import { formatIngredient } from '@/lib/format';
+import { unitLabel } from '@/lib/units';
 
 export default function RecipeScreen() {
   const t = useT();
@@ -107,7 +108,7 @@ export default function RecipeScreen() {
               <Text variant="bodyLarge" style={styles.ingredient}>
                 {formatIngredient(
                   ingredient,
-                  ingredient.unit_code ? t(`unit.${ingredient.unit_code}`) : null,
+                  unitLabel(t, ingredient.unit_code),
                 )}
               </Text>
             </View>

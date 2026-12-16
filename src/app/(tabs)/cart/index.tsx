@@ -20,6 +20,7 @@ import { useCart, useRemoveFromCart, useSetChecked, type CartRecipe } from '@/ho
 import { useT } from '@/i18n/i18n';
 import { mergeItems } from '@/lib/cart';
 import { formatIngredient } from '@/lib/format';
+import { unitLabel } from '@/lib/units';
 
 type CartView = 'recipes' | 'to_buy';
 /** What the confirm dialog is about to remove: one recipe, or the whole cart. */
@@ -86,7 +87,7 @@ export default function CartScreen() {
   ) => (
     <Checkbox.Item
       key={key}
-      label={formatIngredient(item, item.unit_code ? t(`unit.${item.unit_code}`) : null)}
+      label={formatIngredient(item, unitLabel(t, item.unit_code))}
       status={checked ? 'checked' : 'unchecked'}
       onPress={() => setChecked.mutate({ ids, checked: !checked })}
       position="leading"
