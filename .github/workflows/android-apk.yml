@@ -25,5 +25,6 @@ jobs:
       - name: Show build link
         run: |
           URL=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).buildDetailsPageUrl)")
+          echo "Build link: $URL"
           echo "### APK build queued" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
