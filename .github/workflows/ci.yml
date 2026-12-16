@@ -55,11 +55,17 @@ jobs:
     concurrency: deploy
     steps:
       - name: Update the server
-        shell: bash
+        shell: powershell
         env:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
         run: |
-          cd "$DEPLOY_PATH"
+          # Git for Windows' sh (plain "bash" on this machine is the WSL launcher).
+          $sh = Join-Path $env:ProgramFiles 'Git\bin\sh.exe'
+          if (-not (Test-Path $sh)) { throw "Git for Windows sh not found at $sh" }
+          Set-Location $env:DEPLOY_PATH
           git fetch origin main
+          if ($LASTEXITCODE) { throw 'git fetch failed' }
           git reset --hard origin/main
-          sh scripts/deploy.sh
+          if ($LASTEXITCODE) { throw 'git reset failed' }
+          & $sh scripts/deploy.sh
+          if ($LASTEXITCODE) { throw "deploy.sh failed ($LASTEXITCODE)" }
