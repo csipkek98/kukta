@@ -1,13 +1,19 @@
 #!/bin/sh
 # Runs ON THE SERVER, in the clone of the repo (the GitHub Action calls it over SSH).
 # Optional settings go in .env.deploy next to this repo's docker-compose.yml (not committed):
-#   SUPABASE_DB_URL=postgresql://postgres:<password>@localhost:5432/postgres   # apply new migrations
+#   SUPABASE_DB_URL=postgresql://postgres.<tenant>@localhost:5432/postgres     # apply new migrations
+#   PGPASSWORD=<raw password, no URL-encoding needed>                           # used with the URL above
 #   SUPABASE_FUNCTIONS_DIR=/path/to/supabase/docker/volumes/functions           # self-hosted Edge Functions
 #   SUPABASE_DOCKER_DIR=/path/to/supabase/docker                                # to restart the functions service
 set -eu
 cd "$(dirname "$0")/.."
 
-[ -f .env.deploy ] && . ./.env.deploy
+# Export everything in .env.deploy (so PGPASSWORD reaches the CLI); tolerate Windows line endings.
+if [ -f .env.deploy ]; then
+  set -a
+  eval "$(tr -d '\r' < .env.deploy)"
+  set +a
+fi
 
 git fetch origin main
 git reset --hard origin/main
