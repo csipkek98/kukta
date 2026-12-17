@@ -135,7 +135,7 @@ export function useCookbookDetail(id: string | undefined) {
     enabled: !!id,
     queryFn: async () => {
       const [cookbook, members, recipes] = await Promise.all([
-        supabase.from('cookbooks').select('id, name').eq('id', id!).maybeSingle(),
+        supabase.from('cookbooks').select('id, name, is_personal').eq('id', id!).maybeSingle(),
         supabase.from('cookbook_members').select('user_id, role, created_at').eq('cookbook_id', id!).order('created_at'),
         supabase.from('recipes').select('id', { count: 'exact', head: true }).eq('cookbook_id', id!),
       ]);

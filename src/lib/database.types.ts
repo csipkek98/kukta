@@ -111,14 +111,14 @@ isOneToOne: false
                   ]
                 },"cookbooks": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"name": string
+                    "created_at": string,"created_by": string | null,"id": string,"is_personal": boolean,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_personal"?: boolean,"name": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_personal"?: boolean,"name"?: string
                   }
                   Relationships: [
                     

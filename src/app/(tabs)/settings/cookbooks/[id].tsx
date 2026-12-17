@@ -29,8 +29,9 @@ import {
   useRemoveMember,
   useRenameCookbook,
   useSetMemberRole,
+  useUpdateProfile,
 } from '@/hooks/use-cookbook-admin';
-import { useCanInvite, useIsReadOnly } from '@/hooks/use-cookbooks';
+import { useCanInvite, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
 import { useT } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 
@@ -53,6 +54,8 @@ export default function CookbookScreen() {
   const readOnly = useIsReadOnly();
   const isOwner = myRole === 'owner' && !readOnly;
   const canInvite = useCanInvite();
+  const profile = useProfile();
+  const updateProfile = useUpdateProfile();
   const invites = useCookbookInvites(id, isOwner);
 
   const rename = useRenameCookbook();
@@ -86,6 +89,7 @@ export default function CookbookScreen() {
   }
 
   const cookbook = detail.data;
+  const isDefault = profile.data?.default_cookbook_id === cookbook.id;
   const memberName = (m: Member) => m.display_name || m.email || '?';
 
   const confirmPending = async () => {
@@ -125,6 +129,27 @@ export default function CookbookScreen() {
             {t('cookbook.rename')}
           </Button>
         )}
+        {isDefault ? (
+          <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
+            {t('cookbook.is_default')}
+          </Text>
+        ) : (
+          <Button
+            icon="star-outline"
+            mode="outlined"
+            loading={updateProfile.isPending}
+            disabled={updateProfile.isPending}
+            onPress={async () => {
+              try {
+                await updateProfile.mutateAsync({ default_cookbook_id: cookbook.id });
+              } catch {
+                setMessage(t('common.error'));
+              }
+            }}
+          >
+            {t('cookbook.set_default')}
+          </Button>
+        )}
       </View>
 
       <Card mode="outlined">
@@ -156,7 +181,7 @@ export default function CookbookScreen() {
         })}
       </Card>
 
-      {isOwner && canInvite && (
+      {isOwner && canInvite && !cookbook.is_personal && (
         <Card mode="outlined">
           <Card.Title title={t('cookbook.invite')} titleVariant="titleMedium" />
           <InviteMemberList
@@ -190,12 +215,12 @@ export default function CookbookScreen() {
       )}
 
       <View style={styles.danger}>
-        {!readOnly && (
+        {!readOnly && !cookbook.is_personal && (
           <Button icon="exit-run" mode="outlined" onPress={() => setPending({ kind: 'leave' })}>
             {t('cookbook.leave')}
           </Button>
         )}
-        {isOwner && (
+        {isOwner && !cookbook.is_personal && (
           <Button icon="delete-outline" mode="outlined" textColor={theme.colors.error} onPress={() => setPending({ kind: 'delete' })}>
             {t('cookbook.delete')}
           </Button>
