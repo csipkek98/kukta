@@ -37,6 +37,22 @@ jobs:
           echo "Build link: $URL"
           echo "### APK build finished" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+      # EAS artifacts expire after ~12 days, so keep our own permanent copy as a
+      # GitHub Release asset under a fixed tag (the download URL never changes).
+      - name: Upload APK to GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EAS_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')")
+          if [ -z "$EAS_URL" ]; then echo "No EAS artifact URL; skipping."; exit 0; fi
+          VERSION=$(node -p "require('./package.json').version.replace(/-SNAPSHOT$/, '')")
+          curl -fsSL "$EAS_URL" -o kukta.apk
+          gh release view android-latest >/dev/null 2>&1 || \
+            gh release create android-latest --title "Kukta Android (latest)" --notes "Latest APK build." --latest=false
+          gh release edit android-latest --notes "Latest APK build: v$VERSION"
+          gh release upload android-latest kukta.apk --clobber
+          echo "RELEASE_APK_URL=https://github.com/${{ github.repository }}/releases/download/android-latest/kukta.apk" >> "$GITHUB_ENV"
       # Tell the app which version is the latest, so older installs show an update notice.
       - name: Publish latest version
         if: success()
@@ -46,7 +62,8 @@ jobs:
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then echo "No Supabase secrets; skipping."; exit 0; fi
           VERSION=$(node -p "require('./package.json').version.replace(/-SNAPSHOT$/, '')")
-          APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')")
+          APK_URL="${RELEASE_APK_URL:-}"
+          if [ -z "$APK_URL" ]; then APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')"); fi
           # New-style secret keys (sb_secret_...) go in the apikey header only; a legacy
           # service_role JWT (eyJ...) must also be sent as the bearer token.
           AUTH=()
@@ -78,7 +95,8 @@ jobs:
           if [ -z "$DISCORD_WEBHOOK_URL" ]; then echo "No DISCORD_WEBHOOK_URL secret; skipping."; exit 0; fi
           if [ "$JOB_STATUS" = "success" ]; then
             BUILD_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log('https://expo.dev/accounts/csipkek98/projects/kukta/builds/'+x.id)" 2>/dev/null || true)
-            APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')" 2>/dev/null || true)
+            APK_URL="${RELEASE_APK_URL:-}"
+            [ -z "$APK_URL" ] && APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')" 2>/dev/null || true)
             MSG="✅ Kukta APK kész"
             [ -n "$APK_URL" ] && MSG="$MSG"$'\n'"Letöltés: $APK_URL"
             [ -n "$BUILD_URL" ] && MSG="$MSG"$'\n'"Build: $BUILD_URL"
