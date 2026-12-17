@@ -4,6 +4,9 @@ name: Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build APK on EAS
