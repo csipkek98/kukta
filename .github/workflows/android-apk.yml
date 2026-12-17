@@ -24,7 +24,8 @@ jobs:
         run: eas build --platform android --profile preview --non-interactive --no-wait --json | tee build.json
       - name: Show build link
         run: |
-          URL=$(node -e "const b=require('./build.json');console.log((Array.isArray(b)?b[0]:b).buildDetailsPageUrl)")
+          cat build.json
+          URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;if(!x||!x.id){console.error('No build id in build.json');process.exit(1)}console.log('https://expo.dev/accounts/csipkek98/projects/kukta/builds/'+x.id)")
           echo "Build link: $URL"
           echo "### APK build queued" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
