@@ -68,12 +68,14 @@ jobs:
           # service_role JWT (eyJ...) must also be sent as the bearer token.
           AUTH=()
           case "$SUPABASE_SERVICE_KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY");; esac
-          curl -fsS -X POST "${SUPABASE_URL%/}/rest/v1/app_release?on_conflict=platform" \
+          # Print the response body on failure (curl -f would hide Supabase's error message).
+          CODE=$(curl -sS -o resp.txt -w '%{http_code}' -X POST "${SUPABASE_URL%/}/rest/v1/app_release?on_conflict=platform" \
             -H "apikey: $SUPABASE_SERVICE_KEY" \
             "${AUTH[@]}" \
             -H "Content-Type: application/json" \
             -H "Prefer: resolution=merge-duplicates,return=minimal" \
-            -d "$(jq -n --arg v "$VERSION" --arg u "$APK_URL" '{platform: "android", latest_version: $v, download_url: (if $u == "" then null else $u end), updated_at: (now | todate)}')"
+            -d "$(jq -n --arg v "$VERSION" --arg u "$APK_URL" '{platform: "android", latest_version: $v, download_url: (if $u == "" then null else $u end), updated_at: (now | todate)}')")
+          if [ "$CODE" -ge 300 ]; then echo "Supabase returned HTTP $CODE:"; cat resp.txt; echo; exit 1; fi
       # Build used x.y.z (the -SNAPSHOT suffix stripped); move on to x.y.(z+1)-SNAPSHOT.
       - name: Bump version
         if: success()
