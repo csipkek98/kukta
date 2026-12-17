@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "cart_items": {
+            "app_release": {
+                  Row: {
+                    "download_url": string | null,"latest_version": string,"platform": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "download_url"?: string | null,"latest_version": string,"platform": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "download_url"?: string | null,"latest_version"?: string,"platform"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"cart_items": {
                   Row: {
                     "cart_recipe_id": string,"checked": boolean,"id": string,"name": string,"note": string | null,"position": number,"quantity": number | null,"unit_code": string | null
                   }

@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Card, Divider, HelperText, List, Snackbar, Portal, Text } from 'react-native-paper';
+import { Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Button, Card, Divider, HelperText, List, Snackbar, Portal, Text, useTheme } from 'react-native-paper';
 
 import { AppearanceCard } from '@/components/appearance-card';
 import { TextPromptDialog } from '@/components/dialogs';
 import { InviteUserCard } from '@/components/invite-user-card';
 import { Screen } from '@/components/screen';
 import { SelectDialog } from '@/components/select-dialog';
+import { useAppUpdate } from '@/hooks/use-app-update';
 import {
   useAnswerInvite,
   useCreateCookbook,
@@ -33,6 +34,8 @@ export default function SettingsScreen() {
   const updateProfile = useUpdateProfile();
   const answerInvite = useAnswerInvite();
   const createCookbook = useCreateCookbook();
+  const appUpdate = useAppUpdate();
+  const theme = useTheme();
 
   const [picker, setPicker] = useState<'cookbook' | 'language' | null>(null);
   const [creating, setCreating] = useState(false);
@@ -214,6 +217,27 @@ export default function SettingsScreen() {
         onDismiss={() => setCreating(false)}
       />
 
+      {appUpdate.isApk && appUpdate.version && (
+        <View style={styles.version}>
+          {appUpdate.outdated && (
+            <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
+              {t('update.outdated_short')}
+            </Text>
+          )}
+          <Text variant="bodySmall" style={appUpdate.outdated ? { color: theme.colors.error } : undefined}>
+            {t('update.mobile_version', { version: appUpdate.version })}
+          </Text>
+          {appUpdate.outdated && appUpdate.downloadUrl && (
+            <Button
+              mode="contained"
+              icon="download"
+              onPress={() => Linking.openURL(appUpdate.downloadUrl!).catch(() => {})}>
+              {t('update.download')}
+            </Button>
+          )}
+        </View>
+      )}
+
       <Portal>
         <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={3000}>
           {message ?? ''}
@@ -228,5 +252,6 @@ const styles = StyleSheet.create({
   invite: { gap: 2, paddingVertical: 4 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center' },
+  version: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   loading: { padding: 16 },
 });

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import AppTabs from '@/components/app-tabs';
 import { InvitePopup } from '@/components/invite-popup';
+import { UpdatePopup } from '@/components/update-popup';
 import { ActiveCookbookProvider } from '@/hooks/use-active-cookbook';
 import { useProfile } from '@/hooks/use-cookbooks';
 import { useI18n } from '@/i18n/i18n';
@@ -18,6 +19,7 @@ export default function TabsLayout() {
       <ProfileAppearanceSync />
       <AppTabs />
       <InvitePopup />
+      <UpdatePopup />
     </ActiveCookbookProvider>
   );
 }
