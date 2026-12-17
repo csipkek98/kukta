@@ -330,6 +330,47 @@ reset role;
 update public.profiles set is_admin = false, is_read_only = false, can_invite = true
 where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2');
 
+-- Personal cookbook (the signup one): no invites, no leaving, no deleting.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","email":"bela@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_personal uuid;
+  v_shared uuid;
+  v_count int;
+begin
+  select id into v_personal from public.cookbooks where is_personal and created_by = auth.uid();
+  assert v_personal is not null, 'signup cookbook is personal';
+
+  begin
+    insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+    values (v_personal, 'carla@example.com', 'viewer', auth.uid());
+    assert false, 'personal: invite must fail';
+  exception when insufficient_privilege then null;
+  end;
+
+  delete from public.cookbook_members where cookbook_id = v_personal and user_id = auth.uid();
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'personal: owner cannot leave';
+  assert exists (select 1 from public.cookbook_members where cookbook_id = v_personal and user_id = auth.uid()),
+    'personal: membership kept';
+
+  delete from public.cookbooks where id = v_personal;
+  get diagnostics v_count = row_count;
+  assert v_count = 0, 'personal: cannot be deleted';
+  assert exists (select 1 from public.cookbooks where id = v_personal), 'personal: cookbook kept';
+
+  -- A cookbook created later is shareable and deletable.
+  v_shared := (public.create_cookbook('Közös')).id;
+  assert not (select is_personal from public.cookbooks where id = v_shared), 'created cookbooks are not personal';
+  insert into public.cookbook_invites (cookbook_id, email, role, invited_by)
+  values (v_shared, 'carla@example.com', 'viewer', auth.uid());
+  delete from public.cookbooks where id = v_shared;
+  get diagnostics v_count = row_count;
+  assert v_count = 1, 'shared cookbook can be deleted';
+end $$;
+
 -- Anonymous: univ readable, recipes not.
 reset role;
 set local role anon;
