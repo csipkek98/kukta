@@ -73,7 +73,7 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
         return (
           <View key={field.id} style={styles.row}>
             {index > 0 && <Divider style={styles.divider} />}
-            <View style={[styles.fields, wide && styles.fieldsWide]}>
+            <View style={wide ? styles.fieldsWide : styles.fieldsNarrow}>
               <View style={styles.amount}>
                 <Controller
                   control={control}
@@ -136,7 +136,7 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
                     onChangeText={onChange}
                     onBlur={onBlur}
                     error={!!rowErrors?.name}
-                    style={styles.name}
+                    style={wide ? styles.nameWide : undefined}
                   />
                 )}
               />
@@ -151,11 +151,11 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    style={styles.note}
+                    style={wide ? styles.noteWide : undefined}
                   />
                 )}
               />
-              <View style={styles.actions}>
+              <View style={wide ? styles.actionsWide : styles.actionsNarrow}>
                 <IconButton
                   icon="arrow-up"
                   size={18}
@@ -226,14 +226,15 @@ const styles = StyleSheet.create({
   container: { gap: 4 },
   row: { gap: 2 },
   divider: { marginVertical: 6 },
-  fields: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  fieldsWide: { flexWrap: 'nowrap' },
+  fieldsNarrow: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+  fieldsWide: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   quantity: { width: 112 },
   unit: { width: 96 },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  name: { flexGrow: 2, flexBasis: 160, minWidth: 140 },
-  note: { flexGrow: 1, flexBasis: 120, minWidth: 120 },
-  actions: { flexDirection: 'row', marginLeft: 'auto' },
+  nameWide: { flex: 2, minWidth: 140 },
+  noteWide: { flex: 1, minWidth: 120 },
+  actionsWide: { flexDirection: 'row', marginLeft: 'auto' },
+  actionsNarrow: { flexDirection: 'row', justifyContent: 'flex-end' },
   add: { alignSelf: 'flex-start' },
 });
