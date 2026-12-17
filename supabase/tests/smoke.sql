@@ -27,6 +27,10 @@ end $$;
 update public.profiles set can_invite = true
 where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2');
 
+-- The signup cookbooks are personal (no invites, no leaving/deleting). The sharing
+-- scenarios below need a shareable one, so Anna's is made shareable; Béla's stays personal.
+update public.cookbooks set is_personal = false where created_by = '00000000-0000-0000-0000-0000000000a1';
+
 -- Act as Anna.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
