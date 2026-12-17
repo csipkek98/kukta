@@ -42,11 +42,13 @@
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "supabase": "^3.6.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
