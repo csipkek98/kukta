@@ -139,14 +139,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "can_invite": boolean,"created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_admin": boolean,"is_read_only": boolean,"language": string,"user_id": string
+                    "can_invite": boolean,"color_mode": string,"created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_admin": boolean,"is_read_only": boolean,"language": string,"theme": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_invite"?: boolean,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"user_id": string
+                    "can_invite"?: boolean,"color_mode"?: string,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"theme"?: string,"user_id": string
                   }
                   Update: {
-                    "can_invite"?: boolean,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"user_id"?: string
+                    "can_invite"?: boolean,"color_mode"?: string,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"theme"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

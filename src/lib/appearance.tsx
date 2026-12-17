@@ -28,7 +28,7 @@ type AppearanceState = {
 
 const AppearanceContext = createContext<AppearanceState | null>(null);
 
-const isMode = (value: unknown): value is ColorMode =>
+export const isColorMode = (value: unknown): value is ColorMode =>
   value === 'system' || value === 'light' || value === 'dark';
 
 /** Remembers the theme and light/dark choice on this device. */
@@ -44,7 +44,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       .then(([storedTheme, storedMode]) => {
         if (cancelled) return;
         if (isThemeId(storedTheme)) setThemeIdState(storedTheme);
-        if (isMode(storedMode)) setModeState(storedMode);
+        if (isColorMode(storedMode)) setModeState(storedMode);
       })
       .catch(() => {})
       .finally(() => {

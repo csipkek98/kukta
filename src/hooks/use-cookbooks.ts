@@ -39,7 +39,7 @@ export function useProfile() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, email, display_name, default_cookbook_id, language, is_read_only, can_invite, is_admin')
+        .select('user_id, email, display_name, default_cookbook_id, language, theme, color_mode, is_read_only, can_invite, is_admin')
         .eq('user_id', userId!)
         .single();
       if (error) throw error;

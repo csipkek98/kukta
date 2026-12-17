@@ -25,7 +25,12 @@ export function useUpdateProfile() {
   const { session } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: { default_cookbook_id?: string | null; language?: string }) => {
+    mutationFn: async (changes: {
+      default_cookbook_id?: string | null;
+      language?: string;
+      theme?: string;
+      color_mode?: string;
+    }) => {
       const { error } = await supabase.from('profiles').update(changes).eq('user_id', session!.user.id);
       if (error) throw error;
     },
