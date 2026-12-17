@@ -11,6 +11,8 @@ jobs:
   build:
     name: Build APK on EAS
     runs-on: ubuntu-latest
+    # The free EAS queue can be slow; don't hang forever.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,13 +24,36 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci --ignore-scripts
-      # --no-wait: queue the build on EAS and finish; the install link is in the job summary.
-      - name: Start EAS build
-        run: eas build --platform android --profile preview --non-interactive --no-wait --json | tee build.json
+      # Waits for the build to finish (the step fails if the build fails).
+      # Redirect instead of tee so eas's exit code is not swallowed by the pipe.
+      - name: Build on EAS
+        run: eas build --platform android --profile preview --non-interactive --json > build.json
       - name: Show build link
+        if: success()
         run: |
           cat build.json
           URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;if(!x||!x.id){console.error('No build id in build.json');process.exit(1)}console.log('https://expo.dev/accounts/csipkek98/projects/kukta/builds/'+x.id)")
           echo "Build link: $URL"
-          echo "### APK build queued" >> "$GITHUB_STEP_SUMMARY"
+          echo "### APK build finished" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+      # Discord ping on success or failure (also when cancelled/timed out).
+      - name: Notify Discord
+        if: always()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then echo "No DISCORD_WEBHOOK_URL secret; skipping."; exit 0; fi
+          if [ "$JOB_STATUS" = "success" ]; then
+            BUILD_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log('https://expo.dev/accounts/csipkek98/projects/kukta/builds/'+x.id)" 2>/dev/null || true)
+            APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')" 2>/dev/null || true)
+            MSG="✅ Kukta APK kész"
+            [ -n "$APK_URL" ] && MSG="$MSG"$'\n'"Letöltés: $APK_URL"
+            [ -n "$BUILD_URL" ] && MSG="$MSG"$'\n'"Build: $BUILD_URL"
+          else
+            MSG="❌ Kukta APK build sikertelen ($JOB_STATUS)"$'\n'"Futás: $RUN_URL"
+          fi
+          curl -fsS -H "Content-Type: application/json" \
+            -d "$(jq -n --arg c "$MSG" '{content: $c}')" \
+            "$DISCORD_WEBHOOK_URL"
