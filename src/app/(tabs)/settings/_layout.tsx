@@ -1,14 +1,16 @@
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 
+import { useStackScreenOptions } from '@/hooks/use-stack-options';
 import { useT } from '@/i18n/i18n';
 
 export const unstable_settings = { anchor: 'index' };
 
 export default function SettingsLayout() {
   const t = useT();
+  const screenOptions = useStackScreenOptions();
   return (
-    <Stack>
+    <Stack screenOptions={screenOptions}>
       <Stack.Screen
         name="index"
         options={{ title: t('tab.settings'), headerLargeTitle: Platform.OS === 'ios' }}
