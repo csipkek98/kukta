@@ -47,9 +47,13 @@ jobs:
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then echo "No Supabase secrets; skipping."; exit 0; fi
           VERSION=$(node -p "require('./package.json').version.replace(/-SNAPSHOT$/, '')")
           APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')")
-          curl -fsS -X POST "$SUPABASE_URL/rest/v1/app_release?on_conflict=platform" \
+          # New-style secret keys (sb_secret_...) go in the apikey header only; a legacy
+          # service_role JWT (eyJ...) must also be sent as the bearer token.
+          AUTH=()
+          case "$SUPABASE_SERVICE_KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY");; esac
+          curl -fsS -X POST "${SUPABASE_URL%/}/rest/v1/app_release?on_conflict=platform" \
             -H "apikey: $SUPABASE_SERVICE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            "${AUTH[@]}" \
             -H "Content-Type: application/json" \
             -H "Prefer: resolution=merge-duplicates,return=minimal" \
             -d "$(jq -n --arg v "$VERSION" --arg u "$APK_URL" '{platform: "android", latest_version: $v, download_url: (if $u == "" then null else $u end), updated_at: (now | todate)}')"
