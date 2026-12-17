@@ -84,7 +84,10 @@ export function IngredientEditor({ control, errors, wide, setValue }: Props) {
                       dense
                       label={t('recipe.quantity')}
                       value={value}
-                      onChangeText={onChange}
+                      onChangeText={(text) => {
+                        // At most 4 digits (decimal/fraction separators don't count).
+                        if ((text.match(/\d/g)?.length ?? 0) <= 4) onChange(text);
+                      }}
                       onBlur={onBlur}
                       error={!!rowErrors?.quantity}
                       keyboardType="numbers-and-punctuation"

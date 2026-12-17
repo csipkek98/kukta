@@ -1,6 +1,20 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Card, Chip, Divider, HelperText, IconButton, Text } from 'react-native-paper';
+import {
+  ActivityIndicator,
+  Button,
+  Card,
+  Chip,
+  Dialog,
+  Divider,
+  HelperText,
+  IconButton,
+  Portal,
+  Snackbar,
+  Text,
+  useTheme,
+} from 'react-native-paper';
 
 import { AddToCartButton } from '@/components/add-to-cart-button';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
@@ -8,7 +22,7 @@ import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
 import { canEdit } from '@/lib/permissions';
 import { useCourseTypes } from '@/hooks/use-lookups';
-import { useRecipe } from '@/hooks/use-recipes';
+import { useDeleteRecipe, useRecipe } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
 import { formatIngredient } from '@/lib/format';
 import { unitLabel } from '@/lib/units';
@@ -19,6 +33,22 @@ export default function RecipeScreen() {
   const recipe = useRecipe(id);
   const { labelOf } = useCourseTypes();
   const { cookbooks } = useActiveCookbook();
+  const theme = useTheme();
+  const deleteRecipe = useDeleteRecipe();
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState(false);
+
+  const confirmDelete = async () => {
+    try {
+      await deleteRecipe.mutateAsync(id);
+      setConfirming(false);
+      if (router.canGoBack()) router.back();
+      else router.replace('/recipes');
+    } catch {
+      setConfirming(false);
+      setError(true);
+    }
+  };
 
   if (recipe.isPending) {
     return (
@@ -59,6 +89,15 @@ export default function RecipeScreen() {
               style={styles.editButton}
               accessibilityLabel={t('common.edit')}
               onPress={() => router.push({ pathname: '/recipes/[id]/edit', params: { id: r.id } })}
+            />
+          )}
+          {editable && (
+            <IconButton
+              icon="delete-outline"
+              style={styles.editButton}
+              iconColor={theme.colors.error}
+              accessibilityLabel={t('common.delete')}
+              onPress={() => setConfirming(true)}
             />
           )}
         </View>
@@ -126,6 +165,33 @@ export default function RecipeScreen() {
           <Text variant="bodyLarge">{r.instructions}</Text>
         </Section>
       )}
+
+      <Portal>
+        <Dialog visible={confirming} onDismiss={() => !deleteRecipe.isPending && setConfirming(false)}>
+          <Dialog.Title>{t('recipe.delete_title')}</Dialog.Title>
+          <Dialog.Content style={styles.dialogContent}>
+            <Text variant="bodyLarge">{t('recipe.delete_confirm')}</Text>
+            <Text variant="titleMedium">{r.name}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setConfirming(false)} disabled={deleteRecipe.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              mode="contained"
+              buttonColor={theme.colors.error}
+              textColor={theme.colors.onError}
+              onPress={confirmDelete}
+              loading={deleteRecipe.isPending}
+              disabled={deleteRecipe.isPending}>
+              {t('common.delete')}
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+        <Snackbar visible={error} onDismiss={() => setError(false)} duration={4000}>
+          {t('recipe.delete_failed')}
+        </Snackbar>
+      </Portal>
     </Screen>
   );
 }
@@ -145,6 +211,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1 },
   editButton: { margin: 0 },
+  dialogContent: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sectionContent: { gap: 4 },
   ingredient: { paddingVertical: 6 },

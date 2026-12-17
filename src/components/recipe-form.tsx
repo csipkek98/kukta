@@ -128,8 +128,9 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
                   dense
                   label={t('recipe.servings')}
                   value={value}
-                  onChangeText={onChange}
+                  onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, 2))}
                   onBlur={onBlur}
+                  maxLength={2}
                   keyboardType="number-pad"
                   error={!!errors.servings}
                   style={styles.servings}
