@@ -168,15 +168,15 @@ export default function RecipeScreen() {
               accessibilityLabel={t('recipe.scale_more')}
               onPress={() => setWanted(servings + 1)}
             />
-            {servings !== base && (
-              <IconButton
-                icon="restore"
-                size={20}
-                style={styles.editButton}
-                accessibilityLabel={t('recipe.scale_reset')}
-                onPress={() => setWanted(null)}
-              />
-            )}
+            <IconButton
+              icon="restore"
+              size={20}
+              style={[styles.editButton, servings === base && { opacity: 0 }]}
+              accessibilityLabel={t('recipe.scale_reset')}
+              disabled={servings === base}
+              importantForAccessibility={servings === base ? 'no-hide-descendants' : 'auto'}
+              onPress={() => setWanted(null)}
+            />
           </View>
         )}
         {r.recipe_ingredients.length === 0 ? (
