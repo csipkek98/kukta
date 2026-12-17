@@ -71,7 +71,9 @@ Registered users invite others by e-mail (Settings, or when sharing a cookbook).
 3. **The Hungarian e-mail text** (otherwise Supabase sends its English default), subject
    "Meghívó a Kuktába", body from `supabase/templates/invite.html`. Cloud: Authentication →
    Emails → *Invite user*. Self-hosted: add `GOTRUE_MAILER_SUBJECTS_INVITE` and
-   `GOTRUE_MAILER_TEMPLATES_INVITE` (a URL the auth container can fetch the file from) to the
+   `GOTRUE_MAILER_TEMPLATES_INVITE` (a URL the auth container can fetch the file from; use the web app itself, which serves the files from
+   `/email-templates/`, e.g. `https://<your-site>/email-templates/invite.html`, and `recovery.html` for
+   `GOTRUE_MAILER_TEMPLATES_RECOVERY`. A private GitHub raw URL answers 404 and no e-mail is sent) to the
    `auth` service.
 
 **The first account** has nobody to invite it: create it in the dashboard (Authentication →
