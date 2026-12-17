@@ -12,14 +12,25 @@ export type RandomRecipe = RecipeRow & { ingredients: IngredientRow[] };
 export const MENU_MIN = 1;
 export const MENU_MAX = 20;
 
-/** Random menu: `count` recipes from a cookbook, optionally only fast or only slow ones. */
+/** Random menu: `count` recipes from a cookbook, optionally only fast or only slow ones, and only of the given course types. */
 export function useGenerateMenu() {
   return useMutation({
-    mutationFn: async ({ cookbookId, count, speed }: { cookbookId: string; count: number; speed: Speed }) => {
+    mutationFn: async ({
+      cookbookId,
+      count,
+      speed,
+      courseTypeIds,
+    }: {
+      cookbookId: string;
+      count: number;
+      speed: Speed;
+      courseTypeIds: number[];
+    }) => {
       const { data, error } = await supabase.rpc('generate_menu', {
         p_cookbook_id: cookbookId,
         p_count: count,
         p_speed: speed ?? undefined,
+        p_course_type_ids: courseTypeIds.length > 0 ? courseTypeIds : undefined,
       });
       if (error) throw error;
       return data;

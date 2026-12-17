@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Card, Divider, HelperText, Icon, IconButton, List, Text, useTheme } from 'react-native-paper';
 
+import { Chip } from '@/components/chip';
+import { ChipRow } from '@/components/chip-row';
 import { CookbookPicker, SpeedPicker } from '@/components/inspiration-controls';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
@@ -15,16 +17,21 @@ export default function MenuGeneratorScreen() {
   const t = useT();
   const theme = useTheme();
   const active = useActiveCookbook();
-  const { labelOf } = useCourseTypes();
+  const { courseTypes, labelOf } = useCourseTypes();
   const generate = useGenerateMenu();
 
   const [pickedCookbookId, setCookbookId] = useState<string | null>(null);
   const cookbookId = pickedCookbookId ?? active.cookbook?.id;
   const [count, setCount] = useState(3);
   const [speed, setSpeed] = useState<Speed>(null);
+  // Empty = any course type.
+  const [courseTypeIds, setCourseTypeIds] = useState<number[]>([]);
+
+  const toggleCourseType = (id: number) =>
+    setCourseTypeIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
 
   const run = () => {
-    if (cookbookId) generate.mutate({ cookbookId, count, speed });
+    if (cookbookId) generate.mutate({ cookbookId, count, speed, courseTypeIds });
   };
   const menu = generate.data;
 
@@ -55,6 +62,32 @@ export default function MenuGeneratorScreen() {
                 accessibilityLabel={t('inspiration.increase')}
               />
             </View>
+          </View>
+
+          <View style={styles.gap}>
+            <Text variant="labelMedium">{t('recipe.course_type')}</Text>
+            <ChipRow gap={6}>
+              <Chip
+                selected={courseTypeIds.length === 0}
+                showSelectedCheck={false}
+                mode={courseTypeIds.length === 0 ? 'flat' : 'outlined'}
+                onPress={() => setCourseTypeIds([])}>
+                {t('recipe.course_any')}
+              </Chip>
+              {courseTypes.map((c) => {
+                const selected = courseTypeIds.includes(c.id);
+                return (
+                  <Chip
+                    key={c.id}
+                    selected={selected}
+                    showSelectedCheck={false}
+                    mode={selected ? 'flat' : 'outlined'}
+                    onPress={() => toggleCourseType(c.id)}>
+                    {c.label}
+                  </Chip>
+                );
+              })}
+            </ChipRow>
           </View>
 
           <SpeedPicker value={speed} onChange={setSpeed} />

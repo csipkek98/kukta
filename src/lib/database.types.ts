@@ -263,7 +263,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "generate_menu":
-{ Args: { "p_cookbook_id": string,"p_count": number,"p_speed"?: string }; Returns: {
+{ Args: { "p_cookbook_id": string,"p_count": number,"p_course_type_ids"?: (number)[],"p_speed"?: string }; Returns: {
               "cookbook_id": string,
 "course_type_id": number | null,
 "created_at": string,
