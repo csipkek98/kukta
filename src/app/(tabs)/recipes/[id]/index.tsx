@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Button,
   Card,
-  Chip,
   Dialog,
   Divider,
   HelperText,
@@ -17,6 +16,7 @@ import {
 } from 'react-native-paper';
 
 import { AddToCartButton } from '@/components/add-to-cart-button';
+import { Chip } from '@/components/chip';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';

@@ -190,6 +190,7 @@ export default function RecipesScreen() {
         loading={list.isFetching && searchInput.trim() !== ''}
         autoCapitalize="none"
         autoCorrect={false}
+        style={{ borderWidth: 1, borderColor: theme.colors.outline }}
       />
 
       {(wide || filtersOpen) && filters}

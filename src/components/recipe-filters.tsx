@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Chip, SegmentedButtons } from 'react-native-paper';
+import { Chip, SegmentedButtons, useTheme } from 'react-native-paper';
 
 import { ChipRow } from '@/components/chip-row';
 import type { Source, Speed } from '@/hooks/use-recipes';
@@ -24,6 +24,9 @@ export function RecipeFilters({
   onCourseTypeChange,
 }: Props) {
   const t = useT();
+  const theme = useTheme();
+  // A selected (flat) chip gets the same outline as the others so the row stays even.
+  const selectedBorder = { borderWidth: 1, borderColor: theme.colors.outline };
   const { courseTypes } = useCourseTypes();
 
   return (
@@ -56,6 +59,7 @@ export function RecipeFilters({
           selected={courseTypeId == null}
           showSelectedCheck={false}
           mode={courseTypeId == null ? 'flat' : 'outlined'}
+          style={courseTypeId == null ? selectedBorder : undefined}
           onPress={() => onCourseTypeChange(null)}>
           {t('recipe.course_any')}
         </Chip>
@@ -65,6 +69,7 @@ export function RecipeFilters({
             selected={c.id === courseTypeId}
             showSelectedCheck={false}
             mode={c.id === courseTypeId ? 'flat' : 'outlined'}
+            style={c.id === courseTypeId ? selectedBorder : undefined}
             onPress={() => onCourseTypeChange(c.id === courseTypeId ? null : c.id)}>
             {c.label}
           </Chip>

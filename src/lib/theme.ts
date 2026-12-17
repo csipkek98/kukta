@@ -160,6 +160,50 @@ const definitions = {
       onSecondaryContainer: '#CCE8E7',
     },
   },
+  // Pure red (#FF0000).
+  red: {
+    light: {
+      primary: '#FF0000',
+      onPrimary: '#FFFFFF',
+      // Containers are tints of pure red (hue 0°), not the orange-leaning Material salmon.
+      primaryContainer: '#FF2626',
+      onPrimaryContainer: '#FFFFFF',
+      secondary: '#8A3A3A',
+      secondaryContainer: '#FF2626',
+      onSecondaryContainer: '#FFFFFF',
+    },
+    dark: {
+      primary: '#FF0000',
+      onPrimary: '#FFFFFF',
+      primaryContainer: '#93000A',
+      onPrimaryContainer: '#FFDAD6',
+      secondary: '#E7BDB6',
+      secondaryContainer: '#7A1A1A',
+      onSecondaryContainer: '#FFDAD6',
+    },
+  },
+  // Klein-style deep blue (#012FA7).
+  blue: {
+    light: {
+      primary: '#012FA7',
+      onPrimary: '#FFFFFF',
+      primaryContainer: '#2A4BB8',
+      onPrimaryContainer: '#FFFFFF',
+      secondary: '#585E71',
+      secondaryContainer: '#2A4BB8',
+      onSecondaryContainer: '#FFFFFF',
+    },
+    dark: {
+      // #012FA7 is unreadable as text/icons on a dark surface, so dark mode uses a lighter blue of the same hue.
+      primary: '#3F5FE0',
+      onPrimary: '#FFFFFF',
+      primaryContainer: '#1A3C9E',
+      onPrimaryContainer: '#DBE1FF',
+      secondary: '#C0C6DC',
+      secondaryContainer: '#1B3A91',
+      onSecondaryContainer: '#DCE2F9',
+    },
+  },
 } satisfies Record<string, ThemeDefinition>;
 
 export type ThemeId = keyof typeof definitions;
@@ -173,9 +217,14 @@ export const isThemeId = (value: unknown): value is ThemeId =>
 /** The swatch colour shown in the theme picker. */
 export const themeSwatch = (id: ThemeId, scheme: Scheme) => definitions[id][scheme].primary;
 
-function hexToRgb(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+/** Reads `#RRGGBB` or `rgb(a)(r, g, b, …)`: Paper's built-in colours use the latter. */
+function hexToRgb(color: string): [number, number, number] {
+  if (color.startsWith('#')) {
+    const n = Number.parseInt(color.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const [r, g, b] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  return [r, g, b];
 }
 
 /** Blend `tint` into `base` by `amount` (0–1). */
@@ -185,6 +234,10 @@ function mix(base: string, tint: string, amount: number): string {
   const [r, g, bl] = a.map((channel, i) => Math.round(channel + (b[i] - channel) * amount));
   return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase()}`;
 }
+
+/** Themes whose neutral greys follow the accent instead of Paper's default purple-grey. */
+const tintedNeutrals = new Set<ThemeId>(['red', 'blue']);
+export const hasTintedNeutrals = (id: ThemeId) => tintedNeutrals.has(id);
 
 function build(id: ThemeId, scheme: Scheme): MD3Theme {
   const base = scheme === 'dark' ? MD3DarkTheme : MD3LightTheme;
@@ -196,14 +249,29 @@ function build(id: ThemeId, scheme: Scheme): MD3Theme {
   const tint = (amount: number) => mix(neutral, accent.primary, amount);
   const step = dark ? 0.05 : 0.03;
 
+  // Paper's default greys (icons, outlines, secondary text) have a purple cast; pull them toward this theme's hue.
+  const neutrals = tintedNeutrals.has(id)
+    ? {
+        onSurface: mix(base.colors.onSurface, accent.secondary, 0.15),
+        onSurfaceVariant: mix(base.colors.onSurfaceVariant, accent.secondary, 0.5),
+        outline: mix(base.colors.outline, accent.secondary, 0.4),
+        outlineVariant: mix(base.colors.outlineVariant, accent.secondary, 0.4),
+      }
+    : {};
+  // Table rows and dividers use this; tinting it with the (very light or very dark) primary leaves them almost invisible.
+  const surfaceVariant = tintedNeutrals.has(id)
+    ? mix(neutral, accent.secondary, dark ? 0.2 : 0.35)
+    : tint(dark ? 0.12 : 0.1);
+
   return {
     ...base,
     colors: {
       ...base.colors,
+      ...neutrals,
       ...accent,
       background: tint(dark ? 0.02 : 0.015),
       surface: tint(dark ? 0.03 : 0.015),
-      surfaceVariant: tint(dark ? 0.12 : 0.1),
+      surfaceVariant,
       elevation: {
         level0: 'transparent',
         level1: tint(step),

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Checkbox, Chip, HelperText, Text } from 'react-native-paper';
+import { Button, Card, Checkbox, HelperText, Text } from 'react-native-paper';
 
 import { AddToCartButton } from '@/components/add-to-cart-button';
+import { Chip } from '@/components/chip';
 import { ChipRow } from '@/components/chip-row';
 import { CookbookPicker, SourcePicker, SpeedPicker } from '@/components/inspiration-controls';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
