@@ -25,6 +25,7 @@ import { useCourseTypes } from '@/hooks/use-lookups';
 import { useDeleteRecipe, useRecipe } from '@/hooks/use-recipes';
 import { useT } from '@/i18n/i18n';
 import { formatIngredient } from '@/lib/format';
+import { scaleQuantity } from '@/lib/scale';
 import { unitLabel } from '@/lib/units';
 
 export default function RecipeScreen() {
@@ -37,6 +38,7 @@ export default function RecipeScreen() {
   const deleteRecipe = useDeleteRecipe();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState(false);
+  const [wanted, setWanted] = useState<number | null>(null);
 
   const confirmDelete = async () => {
     try {
@@ -70,6 +72,8 @@ export default function RecipeScreen() {
 
   const r = recipe.data;
   const courseLabel = labelOf(r.course_type_id);
+  const base = r.servings != null && r.servings > 0 ? r.servings : null;
+  const servings = base != null ? (wanted ?? base) : null;
   const editable = canEdit(cookbooks.find((c) => c.id === r.cookbook_id)?.role);
 
   return (
@@ -143,6 +147,38 @@ export default function RecipeScreen() {
       )}
 
       <Section title={t('recipe.ingredients')}>
+        {base != null && servings != null && r.recipe_ingredients.length > 0 && (
+          <View style={styles.scaler}>
+            <Text variant="labelLarge" style={styles.scalerLabel}>
+              {t('recipe.scale_title')}
+            </Text>
+            <IconButton
+              icon="minus"
+              size={20}
+              style={styles.editButton}
+              accessibilityLabel={t('recipe.scale_less')}
+              disabled={servings <= 1}
+              onPress={() => setWanted(Math.max(1, servings - 1))}
+            />
+            <Text variant="titleMedium">{servings}</Text>
+            <IconButton
+              icon="plus"
+              size={20}
+              style={styles.editButton}
+              accessibilityLabel={t('recipe.scale_more')}
+              onPress={() => setWanted(servings + 1)}
+            />
+            {servings !== base && (
+              <IconButton
+                icon="restore"
+                size={20}
+                style={styles.editButton}
+                accessibilityLabel={t('recipe.scale_reset')}
+                onPress={() => setWanted(null)}
+              />
+            )}
+          </View>
+        )}
         {r.recipe_ingredients.length === 0 ? (
           <Text variant="bodyMedium">{t('recipe.no_ingredients')}</Text>
         ) : (
@@ -151,7 +187,9 @@ export default function RecipeScreen() {
               {index > 0 && <Divider />}
               <Text variant="bodyLarge" style={styles.ingredient}>
                 {formatIngredient(
-                  ingredient,
+                  base != null && servings != null
+                    ? { ...ingredient, quantity: scaleQuantity(ingredient.quantity, base, servings) }
+                    : ingredient,
                   unitLabel(t, ingredient.unit_code),
                 )}
               </Text>
@@ -215,4 +253,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sectionContent: { gap: 4 },
   ingredient: { paddingVertical: 6 },
+  scaler: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: 4 },
+  scalerLabel: { flex: 1 },
 });
