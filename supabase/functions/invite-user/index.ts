@@ -15,7 +15,7 @@ export default {
     const { data: profile, error: profileError } = await ctx.supabaseAdmin
       .from('profiles')
       .select('is_read_only, can_invite')
-      .eq('user_id', ctx.userClaims?.sub ?? '')
+      .eq('user_id', ctx.userClaims?.id ?? '')
       .maybeSingle();
     if (profileError) {
       console.error('profile lookup failed', profileError.message);
