@@ -28,6 +28,11 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
   const { courseTypes } = useCourseTypes();
   const [cookbookPickerOpen, setCookbookPickerOpen] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Keep the cursor (and so the visible area) at the start of a long text until the user focuses it.
+  const [instructionsSelection, setInstructionsSelection] = useState<{ start: number; end: number } | undefined>({
+    start: 0,
+    end: 0,
+  });
 
   const {
     control,
@@ -219,6 +224,9 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
                 onBlur={onBlur}
                 multiline
                 numberOfLines={8}
+                textAlignVertical="top"
+                selection={instructionsSelection}
+                onFocus={() => setInstructionsSelection(undefined)}
                 style={styles.instructions}
               />
             )}
