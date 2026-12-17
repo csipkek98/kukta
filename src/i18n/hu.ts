@@ -28,6 +28,11 @@ export const hu: Record<string, string> = {
   'auth.set_password': 'Állíts be jelszót',
   'auth.set_password_hint': 'Ezzel tudsz majd belépni: {email}',
   'auth.save_password': 'Jelszó mentése',
+  'auth.forgot_password': 'Elfelejtett jelszó',
+  'auth.reset_need_email': 'Add meg az e-mail címedet a jelszó visszaállításához.',
+  'auth.reset_sent': 'Ha az e-mail cím regisztrálva van, elküldtük a jelszó-visszaállító linket.',
+  'auth.reset_title': 'Új jelszó beállítása',
+  'auth.reset_hint': 'Új jelszó ehhez a fiókhoz: {email}',
 
   'settings.signed_in_as': 'Bejelentkezve:',
 };

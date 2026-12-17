@@ -12,9 +12,28 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  async function forgotPassword() {
+    setError(null);
+    setInfo(null);
+    if (!email.trim()) {
+      setError(t('auth.reset_need_email'));
+      return;
+    }
+    setBusy(true);
+    // The link in the e-mail brings the user back to this app (web); see docs/DEPLOY.md.
+    const redirectTo = Platform.OS === 'web' ? window.location.origin : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+    // Same answer for known and unknown addresses, so the form does not reveal who has an account.
+    if (error && error.status !== 400) setError(t('common.error'));
+    else setInfo(t('auth.reset_sent'));
+    setBusy(false);
+  }
 
   async function submit() {
     setError(null);
+    setInfo(null);
     if (password.length < 6) {
       setError(t('auth.password_too_short'));
       return;
@@ -63,8 +82,13 @@ export default function LoginScreen() {
           {error && <HelperText type="error">{error}</HelperText>}
           {!error && inviteLinkFailed && <HelperText type="error">{t('auth.link_invalid')}</HelperText>}
 
+          {info && <HelperText type="info">{info}</HelperText>}
+
           <Button mode="contained" onPress={submit} loading={busy} disabled={busy || !email}>
             {t('auth.sign_in')}
+          </Button>
+          <Button mode="text" onPress={forgotPassword} disabled={busy}>
+            {t('auth.forgot_password')}
           </Button>
           <Text variant="bodySmall" style={styles.title}>
             {t('auth.invite_only')}

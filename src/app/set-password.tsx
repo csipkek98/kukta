@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 /** First visit from an invitation e-mail: signed in, but there is no password yet. */
 export default function SetPasswordScreen() {
   const t = useT();
-  const { session } = useAuth();
+  const { session, recovery, clearRecovery } = useAuth();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export default function SetPasswordScreen() {
     // On success the session updates and the root navigator opens the app.
     const { error } = await supabase.auth.updateUser({ password, data: { needs_password: false } });
     if (error) setError(error.message);
+    else clearRecovery();
     setBusy(false);
   }
 
@@ -39,10 +40,10 @@ export default function SetPasswordScreen() {
             {t('app.name')}
           </Text>
           <Text variant="titleMedium" style={styles.title}>
-            {t('auth.set_password')}
+            {recovery ? t('auth.reset_title') : t('auth.set_password')}
           </Text>
           <Text variant="bodyMedium" style={styles.title}>
-            {t('auth.set_password_hint', { email: session?.user.email ?? '' })}
+            {t(recovery ? 'auth.reset_hint' : 'auth.set_password_hint', { email: session?.user.email ?? '' })}
           </Text>
 
           <TextInput

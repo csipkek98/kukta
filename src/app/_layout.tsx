@@ -64,11 +64,12 @@ function Themed({ children }: { children: ReactNode }) {
 }
 
 function RootNavigator({ queryClient }: { queryClient: QueryClient }) {
-  const { session, loading } = useAuth();
+  const { session, loading, recovery } = useAuth();
   const { ready } = useI18n();
   const userId = session?.user.id;
   // Invited users are signed in by the e-mail link but still have to pick a password.
-  const needsPassword = session?.user.user_metadata.needs_password === true;
+  // A password-reset link signs the user in the same way and asks for a new password.
+  const needsPassword = session?.user.user_metadata.needs_password === true || (!!session && recovery);
 
   useEffect(() => {
     if (!loading && ready) SplashScreen.hideAsync();
