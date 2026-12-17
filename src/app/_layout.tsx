@@ -1,34 +1,65 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PaperProvider } from 'react-native-paper';
 
 import { I18nProvider, useI18n } from '@/i18n/i18n';
+import { AppearanceProvider, useAppearance, useAppTheme } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { darkTheme, lightTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
   );
 
   return (
     <QueryClientProvider client={queryClient}>
-      <PaperProvider theme={scheme === 'dark' ? darkTheme : lightTheme}>
-        <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <AppearanceProvider>
+        <Themed>
           <AuthProvider>
             <I18nProvider>
               <RootNavigator queryClient={queryClient} />
             </I18nProvider>
           </AuthProvider>
-        </ThemeProvider>
-      </PaperProvider>
+        </Themed>
+      </AppearanceProvider>
     </QueryClientProvider>
+  );
+}
+
+/** Applies the chosen theme to Paper, to the navigation chrome and to the status bar. */
+function Themed({ children }: { children: ReactNode }) {
+  const { scheme } = useAppearance();
+  const paperTheme = useAppTheme();
+
+  const navigationTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    const { colors } = paperTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.onSurface,
+        border: colors.outlineVariant,
+        notification: colors.error,
+      },
+    };
+  }, [scheme, paperTheme]);
+
+  return (
+    <PaperProvider theme={paperTheme}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        {children}
+      </ThemeProvider>
+    </PaperProvider>
   );
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Card, Divider, HelperText, List, Snackbar, Portal, Text } from 'react-native-paper';
 
+import { AppearanceCard } from '@/components/appearance-card';
 import { TextPromptDialog } from '@/components/dialogs';
 import { InviteUserCard } from '@/components/invite-user-card';
 import { Screen } from '@/components/screen';
@@ -108,6 +109,8 @@ export default function SettingsScreen() {
           />
         </List.Section>
       </Card>
+
+      <AppearanceCard />
 
       <Card mode="outlined">
         <Card.Title title={t('settings.cookbooks')} titleVariant="titleMedium" />
