@@ -3,7 +3,11 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import { compareVersions } from '@/lib/app-version';
-import { supabase } from '@/lib/supabase';
+
+// The CI workflow keeps one fixed GitHub Release up to date: its title carries the
+// version ("Kukta Android 1.2.3") and its asset is the APK. The repo is public, so
+// the API needs no token.
+const RELEASE_API = 'https://api.github.com/repos/csipkek98/kukta/releases/tags/android-latest';
 
 /**
  * Whether this install is the Android APK, and if so whether a newer APK was
@@ -17,13 +21,17 @@ export function useAppUpdate() {
     queryKey: ['app_release', 'android'],
     enabled: isApk,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('app_release')
-        .select('latest_version, download_url')
-        .eq('platform', 'android')
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      const res = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } });
+      if (res.status === 404) return null; // no release published yet
+      if (!res.ok) throw new Error(`GitHub release lookup failed: ${res.status}`);
+      const json = (await res.json()) as {
+        name?: string;
+        assets?: { name: string; browser_download_url: string }[];
+      };
+      const latest_version = json.name?.match(/\d+\.\d+\.\d+/)?.[0] ?? null;
+      const download_url =
+        json.assets?.find((a) => a.name.endsWith('.apk'))?.browser_download_url ?? null;
+      return latest_version ? { latest_version, download_url } : null;
     },
   });
 

@@ -38,44 +38,23 @@ jobs:
           echo "### APK build finished" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
       # EAS artifacts expire after ~12 days, so keep our own permanent copy as a
-      # GitHub Release asset under a fixed tag (the download URL never changes).
+      # GitHub Release asset under a fixed tag. The app reads the latest version
+      # (release title) and the download link (asset) straight from this release.
       - name: Upload APK to GitHub Release
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           EAS_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')")
-          if [ -z "$EAS_URL" ]; then echo "No EAS artifact URL; skipping."; exit 0; fi
+          if [ -z "$EAS_URL" ]; then echo "No EAS artifact URL in build.json"; exit 1; fi
           VERSION=$(node -p "require('./package.json').version.replace(/-SNAPSHOT$/, '')")
           curl -fsSL "$EAS_URL" -o kukta.apk
+          TITLE="Kukta Android $VERSION"
           gh release view android-latest >/dev/null 2>&1 || \
-            gh release create android-latest --title "Kukta Android (latest)" --notes "Latest APK build." --latest=false
-          gh release edit android-latest --notes "Latest APK build: v$VERSION"
+            gh release create android-latest --title "$TITLE" --notes "Latest APK build." --latest=false
+          gh release edit android-latest --title "$TITLE" --notes "Latest APK build: v$VERSION"
           gh release upload android-latest kukta.apk --clobber
           echo "RELEASE_APK_URL=https://github.com/${{ github.repository }}/releases/download/android-latest/kukta.apk" >> "$GITHUB_ENV"
-      # Tell the app which version is the latest, so older installs show an update notice.
-      - name: Publish latest version
-        if: success()
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then echo "No Supabase secrets; skipping."; exit 0; fi
-          VERSION=$(node -p "require('./package.json').version.replace(/-SNAPSHOT$/, '')")
-          APK_URL="${RELEASE_APK_URL:-}"
-          if [ -z "$APK_URL" ]; then APK_URL=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log((x.artifacts&&x.artifacts.buildUrl)||'')"); fi
-          # New-style secret keys (sb_secret_...) go in the apikey header only; a legacy
-          # service_role JWT (eyJ...) must also be sent as the bearer token.
-          AUTH=()
-          case "$SUPABASE_SERVICE_KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY");; esac
-          # Print the response body on failure (curl -f would hide Supabase's error message).
-          CODE=$(curl -sS -o resp.txt -w '%{http_code}' -X POST "${SUPABASE_URL%/}/rest/v1/app_release?on_conflict=platform" \
-            -H "apikey: $SUPABASE_SERVICE_KEY" \
-            "${AUTH[@]}" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: resolution=merge-duplicates,return=minimal" \
-            -d "$(jq -n --arg v "$VERSION" --arg u "$APK_URL" '{platform: "android", latest_version: $v, download_url: (if $u == "" then null else $u end), updated_at: (now | todate)}')")
-          if [ "$CODE" -ge 300 ]; then echo "Supabase returned HTTP $CODE:"; cat resp.txt; echo; exit 1; fi
       # Build used x.y.z (the -SNAPSHOT suffix stripped); move on to x.y.(z+1)-SNAPSHOT.
       - name: Bump version
         if: success()
