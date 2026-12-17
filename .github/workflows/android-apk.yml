@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write: the last step commits the bumped version back.
+  contents: write
 
 jobs:
   build:
@@ -36,6 +37,16 @@ jobs:
           echo "Build link: $URL"
           echo "### APK build finished" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+      # Build used x.y.z (the -SNAPSHOT suffix stripped); move on to x.y.(z+1)-SNAPSHOT.
+      - name: Bump version
+        if: success()
+        run: |
+          NEXT=$(node scripts/bump-version.mjs)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump version to $NEXT"
+          git pull --rebase
+          git push
       # Discord ping on success or failure (also when cancelled/timed out).
       - name: Notify Discord
         if: always()
