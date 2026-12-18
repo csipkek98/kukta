@@ -13,6 +13,23 @@ type Props = {
   onChange: (value: string[]) => void;
 };
 
+const COMMON_SIDE_DISHES = [
+  'főtt krumpli',
+  'sült krumpli',
+  'krumplipüré',
+  'petrezselymes burgonya',
+  'galuska',
+  'tészta',
+  'rizs',
+  'barna rizs',
+  'bulgur',
+  'kuszkusz',
+  'savanyúság',
+  'saláta',
+  'párolt zöldség',
+  'párolt káposzta',
+];
+
 /** Side dishes as removable chips, with suggestions already used in the cookbook. */
 export function SideDishInput({ cookbookId, value, onChange }: Props) {
   const t = useT();
@@ -34,7 +51,10 @@ export function SideDishInput({ cookbookId, value, onChange }: Props) {
     setText('');
   };
   const remove = (side: string) => onChange(value.filter((s) => s !== side));
-  const unused = (suggestions.data ?? []).filter((s) => !value.includes(s));
+  // Cookbook's own side dishes first, then the common defaults (case-insensitive dedupe).
+  const unused = [...(suggestions.data ?? []), ...COMMON_SIDE_DISHES]
+    .filter((s, i, all) => all.findIndex((o) => o.toLowerCase() === s.toLowerCase()) === i)
+    .filter((s) => !value.some((v) => v.toLowerCase() === s.toLowerCase()));
 
   return (
     <View style={styles.container}>
