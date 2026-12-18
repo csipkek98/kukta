@@ -20,7 +20,9 @@ export default function SettingsLayout() {
       <Stack.Screen name="users/index" options={{ title: t('admin.title') }} />
       <Stack.Screen name="users/[id]" options={{ title: t('admin.title') }} />
       <Stack.Screen name="limits" options={{ title: t('admin.limits_title') }} />
-      <Stack.Screen name="texts" options={{ title: t('admin.texts_title') }} />
+      <Stack.Screen name="side-dishes" options={{ title: t('admin.side_dishes_title') }} />
+      <Stack.Screen name="units" options={{ title: t('admin.units_title') }} />
+      <Stack.Screen name="texts"options={{ title: t('admin.texts_title') }} />
     </Stack>
   );
 }

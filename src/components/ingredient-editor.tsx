@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
   Controller,
@@ -11,9 +10,9 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { Button, Chip, Divider, HelperText, IconButton, TextInput } from 'react-native-paper';
 
+import { useUnitCodes } from '@/hooks/use-admin-settings';
 import { useT } from '@/i18n/i18n';
 import { emptyIngredient, type RecipeFormValues } from '@/lib/recipe-form';
-import { supabase } from '@/lib/supabase';
 import { unitLabel } from '@/lib/units';
 
 type Props = {
@@ -23,31 +22,10 @@ type Props = {
   setValue: UseFormSetValue<RecipeFormValues>;
 };
 
-/** Standard units (sorted) followed by custom units already used in recipes. */
-function useUnits() {
-  return useQuery({
-    queryKey: ['units'],
-    staleTime: 60_000,
-    queryFn: async () => {
-      const [standard, used] = await Promise.all([
-        supabase.from('units').select('code').order('sort_order'),
-        supabase.from('recipe_ingredients').select('unit_code').not('unit_code', 'is', null).limit(1000),
-      ]);
-      if (standard.error) throw standard.error;
-      const codes = standard.data.map((u) => u.code);
-      const custom = new Set<string>();
-      for (const row of used.data ?? []) {
-        if (row.unit_code && !codes.includes(row.unit_code)) custom.add(row.unit_code);
-      }
-      return [...codes, ...[...custom].sort((a, b) => a.localeCompare(b, 'hu'))];
-    },
-  });
-}
-
 /** Structured ingredient rows: quantity, unit, name, note; reorder and remove. */
 export function IngredientEditor({ control, errors, wide, setValue }: Props) {
   const t = useT();
-  const units = useUnits();
+  const units = useUnitCodes();
   const { fields, append, remove, move } = useFieldArray({ control, name: 'ingredients' });
   const ingredients = useWatch({ control, name: 'ingredients' });
   const [unitText, setUnitText] = useState<Record<string, string>>({});

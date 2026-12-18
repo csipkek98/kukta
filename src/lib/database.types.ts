@@ -237,6 +237,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"side_dish_presets": {
+                  Row: {
+                    "name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "name": string,"sort_order": number
+                  }
+                  Update: {
+                    "name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+
+                  ]
                 },"units": {
                   Row: {
                     "code": string,"sort_order": number
@@ -326,6 +340,18 @@ isOneToOne: false
                            },
 "admin_set_permissions":
 { Args: { "p_can_invite": boolean,"p_is_admin": boolean,"p_is_read_only": boolean,"p_user_id": string }; Returns: undefined
+                           },
+"admin_add_side_dish":
+{ Args: { "p_name": string }; Returns: undefined
+                           },
+"admin_delete_side_dish":
+{ Args: { "p_name": string }; Returns: undefined
+                           },
+"admin_add_unit":
+{ Args: { "p_label": string }; Returns: undefined
+                           },
+"admin_delete_unit":
+{ Args: { "p_code": string }; Returns: undefined
                            },
 "admin_set_limit":
 { Args: { "p_key": string,"p_value": number }; Returns: undefined

@@ -197,7 +197,7 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
             control={control}
             name="side_dishes"
             render={({ field: { value, onChange } }) => (
-              <SideDishInput cookbookId={cookbookId} value={value} onChange={onChange} />
+              <SideDishInput value={value} onChange={onChange} />
             )}
           />
         </Card.Content>

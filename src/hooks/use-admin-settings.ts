@@ -27,7 +27,84 @@ export function useSetLimit() {
   });
 }
 
-export type UnivRow = { key: string; lang: string; text: string };
+/** The suggested side dishes, in the order the admin keeps them. */
+export function useSideDishPresets() {
+  return useQuery({
+    queryKey: ['side_dish_presets'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('side_dish_presets')
+        .select('name')
+        .order('sort_order');
+      if (error) throw error;
+      return data.map((row) => row.name);
+    },
+  });
+}
+
+export function useAddSideDishPreset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const { error } = await supabase.rpc('admin_add_side_dish', { p_name: name });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['side_dish_presets'] }),
+  });
+}
+
+export function useDeleteSideDishPreset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const { error } = await supabase.rpc('admin_delete_side_dish', { p_name: name });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['side_dish_presets'] }),
+  });
+}
+
+/** The suggested units (codes), in the order the admin keeps them. */
+export function useUnitCodes() {
+  return useQuery({
+    queryKey: ['units'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('units').select('code').order('sort_order');
+      if (error) throw error;
+      return data.map((row) => row.code);
+    },
+  });
+}
+
+export function useAddUnit() {
+  const queryClient = useQueryClient();
+  const { reload } = useI18n();
+  return useMutation({
+    mutationFn: async (label: string) => {
+      const { error } = await supabase.rpc('admin_add_unit', { p_label: label });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['units'] });
+      reload(); // the new unit's label is an interface text
+    },
+  });
+}
+
+export function useDeleteUnit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { error } = await supabase.rpc('admin_delete_unit', { p_code: code });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['units'] }),
+  });
+}
+
+export type UnivRow ={ key: string; lang: string; text: string };
 
 /** Every interface text (all languages), for the admin text editor. */
 export function useAllUniv(enabled: boolean) {

@@ -19,6 +19,8 @@ export default function AdminPanelScreen() {
   const entries: { title: string; icon: string; href: Href }[] = [
     { title: t('admin.entry'), icon: 'account-key-outline', href: '/settings/users' },
     { title: t('admin.limits_entry'), icon: 'tune-variant', href: '/settings/limits' },
+    { title: t('admin.side_dishes_entry'), icon: 'silverware-fork-knife', href: '/settings/side-dishes' },
+    { title: t('admin.units_entry'), icon: 'scale-balance', href: '/settings/units' },
     { title: t('admin.texts_entry'), icon: 'translate', href: '/settings/texts' },
   ];
 
