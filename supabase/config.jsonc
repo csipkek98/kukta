@@ -274,7 +274,7 @@
       "otp_expiry": 3600,
 
       // Real e-mail delivery. Off by default (mail goes to Mailpit). Turn it on in
-      // supabase/.env.local; the defaults are in supabase/.env.
+      // supabase/.env.local; the defaults are in supabase/.env (copy of supabase/.env.example).
       "smtp": {
         "enabled": "env(SMTP_ENABLED)",
         "host": "env(SMTP_HOST)",

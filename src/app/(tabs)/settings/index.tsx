@@ -64,6 +64,16 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      {isAdmin && (
+        <Card mode="outlined">
+          <List.Item
+            title={t('admin.panel_title')}
+            left={(p) => <List.Icon {...p} icon="shield-account-outline" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/settings/admin')}
+          />
+        </Card>
+      )}
       {/* Invites addressed to me come first: they need an answer. */}
       {!readOnly && (invites.data?.length ?? 0) > 0 && (
         <Card mode="contained">
@@ -152,16 +162,6 @@ export default function SettingsScreen() {
         )}
       </Card>
 
-      {isAdmin && (
-        <Card mode="outlined">
-          <List.Item
-            title={t('admin.entry')}
-            left={(p) => <List.Icon {...p} icon="shield-account-outline" />}
-            right={(p) => <List.Icon {...p} icon="chevron-right" />}
-            onPress={() => router.push('/settings/users')}
-          />
-        </Card>
-      )}
 
       {canInvite && <InviteUserCard />}
 

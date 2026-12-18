@@ -203,3 +203,13 @@ Settings → Actions → Runners → *New self-hosted runner*, install it as a s
 label `kukta`, and add the repository variable `DEPLOY_PATH` (Settings → Secrets and variables
 → Actions → Variables) with the clone's path on the server. Optional migration and Edge
 Function settings go in `.env.deploy` (see `scripts/deploy.sh`).
+
+**Security of the runner.** A self-hosted runner executes whatever a workflow tells it to, and a
+pull request can change the workflow file. If the repository is public, before using the runner:
+- Settings → Actions → General → *Fork pull request workflows*: choose **Require approval for all
+  outside collaborators**, and never approve a run from a fork without reading the changed
+  files under `.github/`.
+- Keep *Workflow permissions* at read-only (the workflows request what they need themselves).
+- Run the runner as an unprivileged service account, not as an administrator.
+- Keep Settings → Actions → *Runners* restricted to this repository (a personal account has no
+  runner groups, so do not register the runner for other repositories).

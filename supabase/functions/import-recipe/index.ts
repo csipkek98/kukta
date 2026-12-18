@@ -15,17 +15,86 @@ const FETCH_TIMEOUT_MS = 10_000;
 const allowed = (url: URL) =>
   url.protocol === 'https:' && ALLOWED_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
 
-/** GET with a size limit; null when the response is not OK, too big or from another host. */
+const MAX_REDIRECTS = 3;
+
+/** Reads a response body, giving up (null) as soon as it grows past maxBytes. */
+async function readLimited(response: Response, maxBytes: number) {
+  const declared = Number(response.headers.get('content-length'));
+  if (declared > maxBytes) return null;
+  if (!response.body) return new Uint8Array();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for await (const chunk of response.body) {
+    total += chunk.length;
+    if (total > maxBytes) {
+      await response.body.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+
+/**
+ * GET with a size limit; null when the response is not OK, too big or from another host.
+ * Redirects are followed by hand, so every hop is checked BEFORE it is requested: an open
+ * redirect on an allowed site cannot make this function call another server (SSRF).
+ */
 async function fetchLimited(url: URL, accept: string, maxBytes: number) {
-  const response = await fetch(url, {
-    headers: { 'user-agent': 'Mozilla/5.0 (compatible; Kukta recipe import)', accept },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  // A redirect may not lead away from the allowed sites.
-  if (!response.ok || !allowed(new URL(response.url))) return null;
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.length > maxBytes) return null;
-  return { bytes, type: response.headers.get('content-type') ?? '' };
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!allowed(current)) return null;
+    const response = await fetch(current, {
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; Kukta recipe import)', accept },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      await response.body?.cancel().catch(() => {});
+      if (!location) return null;
+      try {
+        current = new URL(location, current);
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      return null;
+    }
+    const bytes = await readLimited(response, maxBytes);
+    return bytes ? { bytes, type: response.headers.get('content-type') ?? '' } : null;
+  }
+  return null;
+}
+
+// Best-effort limit per user (kept in the memory of one function instance, so it also resets
+// on a restart): stops a signed-in account from using the import as a request cannon.
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX = 10;
+const recentCalls = new Map<string, number[]>();
+
+function rateLimited(userId: string) {
+  const now = Date.now();
+  const calls = (recentCalls.get(userId) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (calls.length >= RATE_MAX) {
+    recentCalls.set(userId, calls);
+    return true;
+  }
+  calls.push(now);
+  recentCalls.set(userId, calls);
+  if (recentCalls.size > 1000) {
+    for (const [id, times] of recentCalls) if (times.every((t) => now - t >= RATE_WINDOW_MS)) recentCalls.delete(id);
+  }
+  return false;
 }
 
 function toBase64(bytes: Uint8Array) {
@@ -49,7 +118,10 @@ async function fetchImage(imageUrl: string | null) {
 }
 
 export default {
-  fetch: withSupabase({ auth: 'user' }, async (req) => {
+  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+    if (rateLimited(ctx.userClaims?.id ?? 'anonymous')) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
     const body = await req.json().catch(() => null);
     let url: URL;
     try {

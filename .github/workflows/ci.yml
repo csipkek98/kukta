@@ -32,6 +32,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.6.0
+      # config.jsonc reads its defaults from supabase/.env, which is git-ignored.
+      - run: cp supabase/.env.example supabase/.env
       # Supabase's ports (5432x) fall in Linux's ephemeral range, so an outgoing
       # connection (e.g. an image pull) can grab one before the container binds it.
       - name: Reserve Supabase ports

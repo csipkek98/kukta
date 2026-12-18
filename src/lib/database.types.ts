@@ -223,6 +223,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"app_limits": {
+                  Row: {
+                    "key": string,"updated_at": string,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"updated_at"?: string,"value": number
+                  }
+                  Update: {
+                    "key"?: string,"updated_at"?: string,"value"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"units": {
                   Row: {
                     "code": string,"sort_order": number
@@ -312,6 +326,12 @@ isOneToOne: false
                            },
 "admin_set_permissions":
 { Args: { "p_can_invite": boolean,"p_is_admin": boolean,"p_is_read_only": boolean,"p_user_id": string }; Returns: undefined
+                           },
+"admin_set_limit":
+{ Args: { "p_key": string,"p_value": number }; Returns: undefined
+                           },
+"admin_set_univ":
+{ Args: { "p_key": string,"p_lang": string,"p_text": string }; Returns: undefined
                            },
 "can_invite":
 { Args: Record<PropertyKey, never>; Returns: boolean

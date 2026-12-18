@@ -23,6 +23,7 @@ The plan and data model are in [docs/PLAN.md](docs/PLAN.md).
 
 ```bash
 npm install
+cp supabase/.env.example supabase/.env   # config.jsonc reads it (git-ignored)
 npm run db:start          # starts local Supabase and applies migrations + seed
 cp .env.example .env.local
 ```
@@ -56,7 +57,7 @@ On a phone or emulator, `127.0.0.1` is not your computer: see the notes in `.env
 Supabase Studio runs at http://127.0.0.1:54323 and Mailpit (local email) at http://127.0.0.1:54324.
 
 To send real e-mail from the local stack, put your SMTP account in `supabase/.env.local`
-(git-ignored), using the variable names from `supabase/.env`, set `SMTP_ENABLED=true`, and restart
+(git-ignored), using the variable names from `supabase/.env.example`, set `SMTP_ENABLED=true`, and restart
 with `npm run db:stop` and `npm run db:start`. Links in those e-mails point at this computer.
 
 Dev helpers for special accounts are in `supabase/dev/` (`make-admin.sql`, `make-read-only.sql`).

@@ -371,6 +371,61 @@ begin
   assert v_count = 1, 'shared cookbook can be deleted';
 end $$;
 
+-- Limits and admin functions.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_cookbook uuid := (select default_cookbook_id from public.profiles where user_id = auth.uid());
+begin
+  -- A non-admin cannot change limits or texts, and cannot write the tables directly.
+  begin
+    perform public.admin_set_limit('recipe_name_len', 5);
+    assert false, 'limits: non-admin must be refused';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.admin_set_univ('smoke.key', 'hu', 'x');
+    assert false, 'univ: non-admin must be refused';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- The default limit is enforced.
+  begin
+    insert into public.recipes (cookbook_id, name) values (v_cookbook, repeat('x', 201));
+    assert false, 'limits: long name must be refused';
+  exception when program_limit_exceeded then null;
+  end;
+end $$;
+
+reset role;
+update public.profiles set is_admin = true where user_id = '00000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_cookbook uuid := (select default_cookbook_id from public.profiles where user_id = auth.uid());
+begin
+  perform public.admin_set_limit('recipe_name_len', 5);
+  begin
+    insert into public.recipes (cookbook_id, name) values (v_cookbook, 'abcdef');
+    assert false, 'limits: the lowered limit must apply';
+  exception when program_limit_exceeded then null;
+  end;
+  insert into public.recipes (cookbook_id, name) values (v_cookbook, 'abcde');
+
+  begin
+    perform public.admin_set_limit('recipe_name_len', 0);
+    assert false, 'limits: value 0 must be refused';
+  exception when invalid_parameter_value then null;
+  end;
+
+  perform public.admin_set_univ('smoke.key', 'hu', 'szöveg');
+  perform public.admin_set_univ('smoke.key', 'hu', 'másik');
+  assert (select text from public.univ where key = 'smoke.key' and lang = 'hu') = 'másik', 'univ: admin can set a text';
+end $$;
+
 -- Anonymous: univ readable, recipes not.
 reset role;
 set local role anon;

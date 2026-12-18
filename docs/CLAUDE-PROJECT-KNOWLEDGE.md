@@ -1,7 +1,7 @@
 # Kukta – knowledge for a Claude Project
 
 Paste the "Custom instructions" section into the Project's instructions field. Upload this file (and, if you like, `docs/PLAN.md`, `docs/DEPLOY.md`, `AGENTS.md`) as Project knowledge.
-Do NOT upload `.env.local`, `.env.docker`, `supabase/.env` or anything with keys.
+Do NOT upload `.env.local`, `.env.docker`, `supabase/.env`, `supabase/.env.local` or anything with keys.
 
 ---
 

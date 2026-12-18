@@ -26,6 +26,8 @@ type I18nState = {
   t: (key: string, params?: Params) => string;
   /** True once cached or fetched texts are in place (or loading failed). */
   ready: boolean;
+  /** Fetches the texts again (after an admin edited them). */
+  reload: () => void;
 };
 
 const I18nContext = createContext<I18nState | null>(null);
@@ -58,6 +60,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
   const [dicts, setDicts] = useState<Dicts>({ current: {}, fallback: {} });
   const [ready, setReady] = useState(false);
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,7 +87,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [language]);
+  }, [language, reloads]);
 
   const t = useCallback(
     (key: string, params?: Params) => {
@@ -97,7 +100,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [dicts],
   );
 
-  const value = useMemo(() => ({ language, setLanguage, t, ready }), [language, t, ready]);
+  const reload = useCallback(() => setReloads((n) => n + 1), []);
+  const value = useMemo(() => ({ language, setLanguage, t, ready, reload }), [language, t, ready, reload]);
 
   return <I18nContext value={value}>{children}</I18nContext>;
 }
