@@ -116,7 +116,7 @@ export default function RandomRecipeScreen() {
               <RecipeImage path={recipe.image_path} style={photoStyle} accessibilityLabel={recipe.name} />
             )}
             <View style={styles.titleRow}>
-              <Text variant="headlineSmall" style={styles.flex}>
+              <Text variant="headlineSmall">
                 {recipe.name}
               </Text>
               <Button
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   message: { alignItems: 'center', paddingVertical: 24 },
   result: { gap: 12 },
   resultEnd: { paddingBottom: 16 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleRow: { gap: 12, alignItems: 'flex-start' },
   checklistHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   flex: { flex: 1 },
   checkItem: { paddingHorizontal: 0, paddingVertical: 2 },
