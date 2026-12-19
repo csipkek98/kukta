@@ -11,15 +11,19 @@ const RELEASE_API = 'https://api.github.com/repos/csipkek98/kukta/releases/tags/
 
 /**
  * Whether this install is the Android APK, and if so whether a newer APK was
- * released. Web and other platforms are always up to date (nothing to install).
+ * released. Web and other platforms are always up to date (nothing to install); an Android
+ * browser additionally gets the APK link (`isMobileWeb`).
  */
 export function useAppUpdate() {
   const isApk = Platform.OS === 'android';
+  // The APK only runs on Android, so an Android browser is the one worth nudging.
+  const isMobileWeb =
+    Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   const version = Constants.expoConfig?.version ?? null;
 
   const release = useQuery({
     queryKey: ['app_release', 'android'],
-    enabled: isApk,
+    enabled: isApk || isMobileWeb,
     queryFn: async () => {
       const res = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } });
       if (res.status === 404) return null; // no release published yet
@@ -38,5 +42,5 @@ export function useAppUpdate() {
   const latest = release.data?.latest_version ?? null;
   const outdated = isApk && !!version && !!latest && compareVersions(version, latest) < 0;
 
-  return { isApk, version, latest, outdated, downloadUrl: release.data?.download_url ?? null };
+  return { isApk, isMobileWeb, version, latest, outdated, downloadUrl: release.data?.download_url ?? null };
 }

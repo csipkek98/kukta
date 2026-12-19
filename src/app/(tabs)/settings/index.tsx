@@ -238,6 +238,20 @@ export default function SettingsScreen() {
         </View>
       )}
 
+      {appUpdate.isMobileWeb && appUpdate.downloadUrl && (
+        <View style={styles.version}>
+          <Text variant="bodyMedium" style={styles.centered}>
+            {t('update.web_hint')}
+          </Text>
+          <Button
+            mode="contained"
+            icon="download"
+            onPress={() => Linking.openURL(appUpdate.downloadUrl!).catch(() => {})}>
+            {t('update.download_apk')}
+          </Button>
+        </View>
+      )}
+
       <Portal>
         <Snackbar visible={!!message} onDismiss={() => setMessage(null)} duration={3000}>
           {message ?? ''}
@@ -253,5 +267,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center' },
   version: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  centered: { textAlign: 'center' },
   loading: { padding: 16 },
 });
