@@ -9,12 +9,12 @@ import {
   HelperText,
   Icon,
   IconButton,
-  SegmentedButtons,
   Text,
   useTheme,
 } from 'react-native-paper';
 
 import { ConfirmDialog } from '@/components/dialogs';
+import { ResponsiveSegmentedButtons } from '@/components/responsive-segmented-buttons';
 import { Screen } from '@/components/screen';
 import { useCart, useRemoveFromCart, useSetChecked, type CartRecipe } from '@/hooks/use-cart';
 import { useT } from '@/i18n/i18n';
@@ -109,7 +109,7 @@ export default function CartScreen() {
         {missing.length === 0 ? t('cart.all_done') : t('cart.remaining', { count: missing.length })}
       </Text>
 
-      <SegmentedButtons
+      <ResponsiveSegmentedButtons
         value={view}
         onValueChange={(value) => setView(value as CartView)}
         buttons={[

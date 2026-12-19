@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, SegmentedButtons, Text } from 'react-native-paper';
+import { Button, Text } from 'react-native-paper';
 
+import { ResponsiveSegmentedButtons } from '@/components/responsive-segmented-buttons';
 import { SelectDialog } from '@/components/select-dialog';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
 import type { Source, Speed } from '@/hooks/use-recipes';
@@ -43,13 +44,13 @@ export function SpeedPicker({ value, onChange }: { value: Speed; onChange: (spee
   return (
     <View style={{ gap: 4 }}>
       <Text variant="labelMedium">{t('recipe.speed')}</Text>
-      <SegmentedButtons
+      <ResponsiveSegmentedButtons
         style={{ maxWidth: 420 }}
         density="small"
         value={value ?? 'any'}
         onValueChange={(v) => onChange(v === 'any' ? null : (v as Speed))}
         buttons={[
-          { value: 'any', label: t('recipe.speed_any') },
+          { value: 'any', label: t('recipe.speed_any'), icon: 'all-inclusive' },
           { value: 'fast', label: t('recipe.speed_fast'), icon: 'lightning-bolt' },
           { value: 'slow', label: t('recipe.speed_slow'), icon: 'clock-outline' },
         ]}
@@ -64,13 +65,13 @@ export function SourcePicker({ value, onChange }: { value: Source; onChange: (so
   return (
     <View style={{ gap: 4 }}>
       <Text variant="labelMedium">{t('recipe.source')}</Text>
-      <SegmentedButtons
+      <ResponsiveSegmentedButtons
         style={{ maxWidth: 420 }}
         density="small"
         value={value ?? 'any'}
         onValueChange={(v) => onChange(v === 'any' ? null : (v as Source))}
         buttons={[
-          { value: 'any', label: t('recipe.source_any') },
+          { value: 'any', label: t('recipe.source_any'), icon: 'all-inclusive' },
           { value: 'own', label: t('recipe.source_own'), icon: 'home-outline' },
           { value: 'imported', label: t('recipe.source_imported'), icon: 'download' },
         ]}

@@ -54,8 +54,11 @@ export function RecipeForm({ defaultValues, onSubmit, onCancel }: Props) {
     setSubmitError(null);
     try {
       await onSubmit(values);
-    } catch {
-      setSubmitError(t('recipe.save_failed'));
+    } catch (error) {
+      // The database refuses oversized values (errcode 54000) with a message naming the limit.
+      const limit = (error as { code?: string; message?: string } | null)?.code === '54000';
+      const detail = limit ? (error as { message: string }).message : null;
+      setSubmitError(detail ? `${t('recipe.save_failed')} ${detail}` : t('recipe.save_failed'));
     }
   });
 

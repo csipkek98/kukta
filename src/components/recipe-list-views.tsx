@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   nameCol: { flex: 2 },
   nameCell: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   name: { flexShrink: 1 },
-  thumbSmall: { width: 36, height: 36, borderRadius: 6 },
-  thumb: { width: 56, height: 56, marginLeft: 16, alignSelf: 'center', borderRadius: 8 },
+  thumbSmall: { width: 48, height: 36, borderRadius: 6 },
+  thumb: { width: 72, height: 54, marginLeft: 16, alignSelf: 'center', borderRadius: 8 },
   // Not `flex: 0`: on web that means a zero basis, which ignores the width and stacks the buttons.
   actionCol: { flexGrow: 0, flexShrink: 0, flexBasis: 48 },
   actionCell: { justifyContent: 'center', alignItems: 'center' },

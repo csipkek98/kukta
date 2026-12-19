@@ -30,8 +30,11 @@ export function RecipeImage({ path, localUri, style, accessibilityLabel }: Props
   );
 }
 
-/** Full-width photo for a recipe page. */
-export const photoStyle: ImageStyle = { width: '100%', aspectRatio: 4 / 3, maxHeight: 360 };
+/**
+ * Photo for a recipe page. Always 4:3 like the crop frame, so nothing the user framed is cut off
+ * again (a maxHeight on a wide screen would crop the photo a second time).
+ */
+export const photoStyle: ImageStyle = { width: '100%', maxWidth: 480, aspectRatio: 4 / 3 };
 
 const styles = StyleSheet.create({
   image: { borderRadius: 12 },

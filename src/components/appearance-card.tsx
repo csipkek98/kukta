@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Card, Icon, SegmentedButtons, Text, useTheme } from 'react-native-paper';
+import { Card, Icon, Text, useTheme } from 'react-native-paper';
 
+import { ResponsiveSegmentedButtons } from '@/components/responsive-segmented-buttons';
 import { useIsReadOnly } from '@/hooks/use-cookbooks';
 import { useUpdateProfile } from '@/hooks/use-cookbook-admin';
 import { useT } from '@/i18n/i18n';
@@ -29,7 +30,7 @@ export function AppearanceCard() {
     <Card mode="outlined">
       <Card.Title title={t('settings.appearance')} titleVariant="titleMedium" />
       <Card.Content style={styles.content}>
-        <SegmentedButtons
+        <ResponsiveSegmentedButtons
           value={mode}
           onValueChange={(value) => chooseMode(value as ColorMode)}
           buttons={[

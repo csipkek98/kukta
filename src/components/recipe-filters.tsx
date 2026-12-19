@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { Chip, SegmentedButtons, useTheme } from 'react-native-paper';
+import { Chip, Text, useTheme } from 'react-native-paper';
 
 import { ChipRow } from '@/components/chip-row';
+import { ResponsiveSegmentedButtons } from '@/components/responsive-segmented-buttons';
 import type { Source, Speed } from '@/hooks/use-recipes';
 import { useCourseTypes } from '@/hooks/use-lookups';
 import { useT } from '@/i18n/i18n';
@@ -31,24 +32,30 @@ export function RecipeFilters({
 
   return (
     <View style={styles.container}>
-      <SegmentedButtons
+      <Text variant="labelMedium" style={styles.label}>
+        {t('recipe.speed')}
+      </Text>
+      <ResponsiveSegmentedButtons
         style={styles.speed}
         density="small"
         value={speed ?? 'any'}
         onValueChange={(value) => onSpeedChange(value === 'any' ? null : (value as Speed))}
         buttons={[
-          { value: 'any', label: t('recipe.speed_any') },
+          { value: 'any', label: t('recipe.speed_any'), icon: 'all-inclusive' },
           { value: 'fast', label: t('recipe.speed_fast'), icon: 'lightning-bolt' },
           { value: 'slow', label: t('recipe.speed_slow'), icon: 'clock-outline' },
         ]}
       />
-      <SegmentedButtons
+      <Text variant="labelMedium" style={styles.label}>
+        {t('recipe.source_filter')}
+      </Text>
+      <ResponsiveSegmentedButtons
         style={styles.speed}
         density="small"
         value={source ?? 'any'}
         onValueChange={(value) => onSourceChange(value === 'any' ? null : (value as Source))}
         buttons={[
-          { value: 'any', label: t('recipe.source_any') },
+          { value: 'any', label: t('recipe.source_any'), icon: 'all-inclusive' },
           { value: 'own', label: t('recipe.source_own'), icon: 'home-outline' },
           { value: 'imported', label: t('recipe.source_imported'), icon: 'download' },
         ]}
@@ -82,4 +89,5 @@ export function RecipeFilters({
 const styles = StyleSheet.create({
   container: { gap: 8 },
   speed: { maxWidth: 420 },
+  label: { marginBottom: -4 },
 });

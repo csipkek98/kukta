@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, HelperText, IconButton, List, SegmentedButtons, TextInput } from 'react-native-paper';
+import { ActivityIndicator, HelperText, IconButton, List, TextInput } from 'react-native-paper';
 
+import { ResponsiveSegmentedButtons } from '@/components/responsive-segmented-buttons';
 import {
   errorCode,
   INVITE_ROLES,
@@ -46,10 +47,14 @@ export function InviteMemberList({ cookbookId, onInvited }: Props) {
   return (
     <View>
       <View style={styles.controls}>
-        <SegmentedButtons
+        <ResponsiveSegmentedButtons
           value={role}
           onValueChange={(v) => setRole(v as Role)}
-          buttons={INVITE_ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))}
+          buttons={INVITE_ROLES.map((r) => ({
+            value: r,
+            label: t(`role.${r}`),
+            icon: r === 'editor' ? 'pencil' : r === 'viewer' ? 'eye-outline' : 'account',
+          }))}
         />
         {all.length > LIMIT && (
           <TextInput

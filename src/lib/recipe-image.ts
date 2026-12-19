@@ -6,11 +6,17 @@ import { supabase } from './supabase';
 const BUCKET = 'recipe-images';
 const MAX_SIDE = 1600;
 
+/** Crop rectangle in pixels of the original photo. */
+export type CropRect = { originX: number; originY: number; width: number; height: number };
+
 /** A photo chosen in the form and not uploaded yet: a shrunk JPEG. */
 export type NewImage = { uri: string; base64: string };
 
+/** A photo straight from the gallery or camera, before the user has framed it. */
+export type PickedPhoto = { uri: string; width: number; height: number };
+
 /** Opens the gallery or the camera; null when the user cancels. */
-export async function pickImage(source: 'library' | 'camera'): Promise<NewImage | null | 'denied'> {
+export async function pickPhoto(source: 'library' | 'camera'): Promise<PickedPhoto | null | 'denied'> {
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return 'denied';
@@ -18,12 +24,15 @@ export async function pickImage(source: 'library' | 'camera'): Promise<NewImage 
   const launch = source === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
   const result = await launch({ mediaTypes: 'images' });
   if (result.canceled) return null;
-
-  // Phone photos are several megabytes; shrink before uploading.
   const { uri, width, height } = result.assets[0];
-  const context = ImageManipulator.manipulate(uri);
-  if (Math.max(width, height) > MAX_SIDE) {
-    context.resize(width >= height ? { width: MAX_SIDE } : { height: MAX_SIDE });
+  return { uri, width, height };
+}
+
+/** Crops the framed part out of the photo and shrinks it: phone photos are several megabytes. */
+export async function cropPhoto(photo: PickedPhoto, rect: CropRect): Promise<NewImage> {
+  const context = ImageManipulator.manipulate(photo.uri).crop(rect);
+  if (Math.max(rect.width, rect.height) > MAX_SIDE) {
+    context.resize(rect.width >= rect.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });

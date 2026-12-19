@@ -4,7 +4,8 @@ import { Button, HelperText } from 'react-native-paper';
 
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { useT } from '@/i18n/i18n';
-import { pickImage, type NewImage } from '@/lib/recipe-image';
+import { PhotoCropper } from '@/components/photo-cropper';
+import { cropPhoto, pickPhoto, type CropRect, type NewImage, type PickedPhoto } from '@/lib/recipe-image';
 
 type Props = {
   path: string | null;
@@ -17,16 +18,30 @@ export function PhotoInput({ path, newImage, onChange }: Props) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
   const hasPhoto = !!(path || newImage);
 
   const pick = async (source: 'library' | 'camera') => {
     setError(null);
     setBusy(true);
     try {
-      const picked = await pickImage(source);
-      if (picked === 'denied') setError(t('recipe.photo_no_camera'));
-      else if (picked) onChange(path, picked);
+      const photo = await pickPhoto(source);
+      if (photo === 'denied') setError(t('recipe.photo_no_camera'));
+      else if (photo) setPicked(photo);
     } catch {
+      setError(t('recipe.photo_failed'));
+    }
+    setBusy(false);
+  };
+
+  const crop = async (rect: CropRect) => {
+    if (!picked) return;
+    setBusy(true);
+    try {
+      onChange(path, await cropPhoto(picked, rect));
+      setPicked(null);
+    } catch {
+      setPicked(null);
       setError(t('recipe.photo_failed'));
     }
     setBusy(false);
@@ -50,6 +65,7 @@ export function PhotoInput({ path, newImage, onChange }: Props) {
           </Button>
         )}
       </View>
+      <PhotoCropper photo={picked} onCancel={() => setPicked(null)} onConfirm={crop} />
       {error && <HelperText type="error">{error}</HelperText>}
     </View>
   );
