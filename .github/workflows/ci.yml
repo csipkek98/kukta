@@ -78,3 +78,26 @@ jobs:
           git fetch origin main || exit /b 1
           git reset --hard origin/main || exit /b 1
           "%ProgramFiles%\Git\bin\sh.exe" scripts/deploy.sh || exit /b 1
+
+  bump:
+    name: Bump version
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # write: commits the bumped version back. A push with the workflow token does not
+    # start another CI run, so this cannot loop.
+    permissions:
+      contents: write
+    concurrency: bump
+    steps:
+      - uses: actions/checkout@v4
+      # The deployed build used x.y.z (the -SNAPSHOT suffix stripped); move on to x.y.(z+1)-SNAPSHOT.
+      - name: Bump version
+        run: |
+          git pull --rebase
+          NEXT=$(node scripts/bump-version.mjs)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump version to $NEXT"
+          git pull --rebase
+          git push

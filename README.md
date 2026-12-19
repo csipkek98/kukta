@@ -70,9 +70,10 @@ Dev helpers for special accounts are in `supabase/dev/` (`make-admin.sql`, `make
 - all migrations plus the database smoke test against a throwaway Supabase stack.
 
 Deploys to the home server run automatically after CI passes on `main`. The manual
-[`android-apk.yml`](.github/workflows/android-apk.yml) workflow builds an Android APK on EAS and
-bumps the version in `package.json` afterwards (the version in the repo is `x.y.z-SNAPSHOT`;
-the suffix is stripped for the build).
+[`android-apk.yml`](.github/workflows/android-apk.yml) workflow builds an Android APK on EAS
+with the version currently in `package.json`. The version in the repo is `x.y.z-SNAPSHOT` (the
+suffix is stripped for a build); each successful deploy bumps it to `x.y.(z+1)-SNAPSHOT`, so an
+APK's version shows which deploy it was built from.
 
 ## Deploying
 

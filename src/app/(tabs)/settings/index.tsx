@@ -217,7 +217,7 @@ export default function SettingsScreen() {
         onDismiss={() => setCreating(false)}
       />
 
-      {appUpdate.isApk && appUpdate.version && (
+      {appUpdate.displayVersion && (
         <View style={styles.version}>
           {appUpdate.outdated && (
             <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
@@ -225,7 +225,7 @@ export default function SettingsScreen() {
             </Text>
           )}
           <Text variant="bodySmall" style={appUpdate.outdated ? { color: theme.colors.error } : undefined}>
-            {t('update.mobile_version', { version: appUpdate.version })}
+            {t('settings.version', { version: appUpdate.displayVersion })}
           </Text>
           {appUpdate.outdated && appUpdate.downloadUrl && (
             <Button

@@ -20,6 +20,10 @@ export function useAppUpdate() {
   const isMobileWeb =
     Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   const version = Constants.expoConfig?.version ?? null;
+  // Dev builds show the full "-SNAPSHOT" version (they may hold unreleased changes);
+  // production builds and APKs show the plain release version.
+  const fullVersion = Constants.expoConfig?.extra?.fullVersion;
+  const displayVersion = __DEV__ && typeof fullVersion === 'string' ? fullVersion : version;
 
   const release = useQuery({
     queryKey: ['app_release', 'android'],
@@ -42,5 +46,5 @@ export function useAppUpdate() {
   const latest = release.data?.latest_version ?? null;
   const outdated = isApk && !!version && !!latest && compareVersions(version, latest) < 0;
 
-  return { isApk, isMobileWeb, version, latest, outdated, downloadUrl: release.data?.download_url ?? null };
+  return { isApk, isMobileWeb, version, displayVersion, latest, outdated, downloadUrl: release.data?.download_url ?? null };
 }
