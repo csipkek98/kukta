@@ -106,6 +106,22 @@ begin
   update public.cart_items set checked = true;
   assert (select count(*) from public.cart_items where checked) = 1, 'cart item ticked';
 
+  -- Editing the recipe updates the cart: a new line comes unticked, an untouched one stays ticked.
+  perform public.save_recipe(
+    jsonb_build_object('id', v_recipe, 'cookbook_id', v_cookbook, 'name', 'Paprikás csirke', 'is_fast', true, 'side_dishes', '["rizs"]'::jsonb),
+    '[{"name":"csirkemell"},{"name":"só"}]'
+  );
+  assert (select count(*) from public.cart_items) = 2, 'cart follows an added ingredient';
+  assert (select checked from public.cart_items where name = 'csirkemell'), 'untouched ingredient stays ticked';
+  assert not (select checked from public.cart_items where name = 'só'), 'new ingredient is unticked';
+  -- A changed ingredient loses its tick.
+  perform public.save_recipe(
+    jsonb_build_object('id', v_recipe, 'cookbook_id', v_cookbook, 'name', 'Paprikás csirke', 'is_fast', true, 'side_dishes', '["rizs"]'::jsonb),
+    '[{"quantity":"1","unit_code":"kg","name":"csirkemell"}]'
+  );
+  assert (select count(*) from public.cart_items) = 1, 'cart follows a removed ingredient';
+  assert not (select checked from public.cart_items), 'changed ingredient is unticked';
+
   -- The last owner cannot leave.
   begin
     delete from public.cookbook_members where cookbook_id = v_cookbook and user_id = auth.uid();

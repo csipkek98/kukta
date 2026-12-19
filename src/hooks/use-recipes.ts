@@ -119,6 +119,8 @@ export function useSaveRecipe() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recipes'] });
       queryClient.invalidateQueries({ queryKey: ['side_dish_options'] });
+      // The cart holds a copy of the recipe, which the database refreshes on save.
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
     },
   });
 }
