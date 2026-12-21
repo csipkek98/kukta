@@ -442,6 +442,100 @@ begin
   assert (select text from public.univ where key = 'smoke.key' and lang = 'hu') = 'másik', 'univ: admin can set a text';
 end $$;
 
+-- Comments: members write and read them, with the author's nickname; outsiders do not.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_recipe uuid;
+begin
+  insert into public.recipes (cookbook_id, name)
+  select default_cookbook_id, 'komm' from public.profiles where user_id = auth.uid()
+  returning id into v_recipe;
+  insert into ctx values ('commented', v_recipe);
+
+  update public.profiles set display_name = 'Panni', nickname_chosen = true where user_id = auth.uid();
+  insert into public.recipe_comments (recipe_id, body) values (v_recipe, 'Finom lett');
+  assert (select author from public.list_recipe_comments(v_recipe)) = 'Panni', 'comment shows the nickname';
+
+  begin
+    insert into public.recipe_comments (recipe_id, body) values (v_recipe, '  ');
+    assert false, 'comments: blank must be refused';
+  exception when check_violation then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","email":"bela@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_recipe uuid := (select v from ctx where k = 'commented');
+  v_rows integer;
+begin
+  assert (select count(*) from public.list_recipe_comments(v_recipe)) = 0, 'outsider reads no comments';
+  assert (select count(*) from public.recipe_comments where recipe_id = v_recipe) = 0, 'outsider sees no rows';
+  delete from public.recipe_comments where recipe_id = v_recipe;
+  get diagnostics v_rows = row_count;
+  assert v_rows = 0, 'outsider deletes nothing';
+  begin
+    insert into public.recipe_comments (recipe_id, body) values (v_recipe, 'x');
+    assert false, 'comments: outsider must be refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Replies and votes.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_recipe uuid := (select v from ctx where k = 'commented');
+  v_top uuid := (select id from public.recipe_comments where recipe_id = (select v::uuid from ctx where k = 'commented'));
+  v_reply uuid;
+begin
+  insert into ctx values ('comment', v_top);
+  insert into public.recipe_comments (recipe_id, parent_id, body) values (v_recipe, v_top, 'Válasz');
+  select id into v_reply from public.recipe_comments where parent_id = v_top;
+
+  begin
+    insert into public.recipe_comments (recipe_id, parent_id, body) values (v_recipe, v_reply, 'x');
+    assert false, 'comments: no reply to a reply';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.recipe_comment_votes (comment_id) values (v_top);
+    assert false, 'votes: own comment must be refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","email":"bela@example.com","role":"authenticated"}', true);
+do $$ begin
+  begin
+    insert into public.recipe_comment_votes (comment_id) values ((select v::uuid from ctx where k = 'comment'));
+    assert false, 'votes: outsider must be refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- A vote of another account (inserted directly) is counted; deleting the comment removes replies and votes.
+reset role;
+insert into public.recipe_comment_votes (comment_id, user_id)
+select v::uuid, '00000000-0000-0000-0000-0000000000b2' from ctx where k = 'comment';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","email":"anna@example.com","role":"authenticated"}', true);
+do $$
+declare
+  v_recipe uuid := (select v from ctx where k = 'commented');
+  v_top uuid := (select v from ctx where k = 'comment');
+begin
+  assert (select votes from public.list_recipe_comments(v_recipe) where id = v_top) = 1, 'vote counted';
+  assert not (select voted from public.list_recipe_comments(v_recipe) where id = v_top), 'not my vote';
+  delete from public.recipe_comments where id = v_top;
+  assert (select count(*) from public.list_recipe_comments(v_recipe)) = 0, 'replies go with the comment';
+end $$;
+
 -- Anonymous: univ readable, recipes not.
 reset role;
 set local role anon;

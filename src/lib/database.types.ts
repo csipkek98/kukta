@@ -153,14 +153,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "can_invite": boolean,"color_mode": string,"created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_admin": boolean,"is_read_only": boolean,"language": string,"theme": string,"user_id": string
+                    "can_invite": boolean,"color_mode": string,"created_at": string,"default_cookbook_id": string | null,"display_name": string | null,"email": string | null,"is_admin": boolean,"is_read_only": boolean,"language": string,"nickname_chosen": boolean,"theme": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_invite"?: boolean,"color_mode"?: string,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"theme"?: string,"user_id": string
+                    "can_invite"?: boolean,"color_mode"?: string,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"nickname_chosen"?: boolean,"theme"?: string,"user_id": string
                   }
                   Update: {
-                    "can_invite"?: boolean,"color_mode"?: string,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"theme"?: string,"user_id"?: string
+                    "can_invite"?: boolean,"color_mode"?: string,"created_at"?: string,"default_cookbook_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"is_admin"?: boolean,"is_read_only"?: boolean,"language"?: string,"nickname_chosen"?: boolean,"theme"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -168,6 +168,52 @@ isOneToOne: false
       columns: ["default_cookbook_id"]
 isOneToOne: false
       referencedRelation: "cookbooks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipe_comment_votes": {
+                  Row: {
+                    "comment_id": string,"created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment_id": string,"created_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "comment_id"?: string,"created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_comment_votes_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "recipe_comments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipe_comments": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"parent_id": string | null,"recipe_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"parent_id"?: string | null,"recipe_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"parent_id"?: string | null,"recipe_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_comments_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "recipe_comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipe_comments_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
       referencedColumns: ["id"]
     }
                   ]
@@ -364,6 +410,11 @@ isOneToOne: false
                            },
 "is_read_only":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"list_recipe_comments":
+{ Args: { "p_recipe_id": string }; Returns: {
+              "author": string,"body": string,"created_at": string,"id": string,"parent_id": string,"user_id": string,"voted": boolean,"votes": number
+            }[]
                            },
 "invitable_users":
 { Args: { "p_cookbook_id": string }; Returns: {

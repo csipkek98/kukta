@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatIngredient, formatQuantity, parseQuantity } from '../src/lib/format';
+import { age, formatIngredient, formatQuantity, parseQuantity } from '../src/lib/format';
 
 describe('formatQuantity', () => {
   it('returns an empty string for missing values', () => {
@@ -60,5 +60,23 @@ describe('formatIngredient', () => {
   it('skips missing parts', () => {
     expect(formatIngredient({ quantity: null, name: 'só', note: null }, null)).toBe('só');
     expect(formatIngredient({ quantity: 2, name: 'tojás', note: '' }, null)).toBe('2 tojás');
+  });
+});
+
+describe('age', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const ago = (seconds: number) => age(new Date(now - seconds * 1000).toISOString(), now);
+
+  it('uses the largest whole unit', () => {
+    expect(ago(59)).toEqual({ unit: 'now', count: 0 });
+    expect(ago(60)).toEqual({ unit: 'minute', count: 1 });
+    expect(ago(3600)).toEqual({ unit: 'hour', count: 1 });
+    expect(ago(2 * 86400)).toEqual({ unit: 'day', count: 2 });
+    expect(ago(21 * 86400)).toEqual({ unit: 'week', count: 3 });
+    expect(ago(65 * 86400)).toEqual({ unit: 'month', count: 2 });
+    expect(ago(800 * 86400)).toEqual({ unit: 'year', count: 2 });
+  });
+  it('treats a time in the future as now', () => {
+    expect(ago(-30)).toEqual({ unit: 'now', count: 0 });
   });
 });

@@ -30,11 +30,20 @@ export function useUpdateProfile() {
       language?: string;
       theme?: string;
       color_mode?: string;
+      display_name?: string;
+      nickname_chosen?: boolean;
     }) => {
       const { error } = await supabase.from('profiles').update(changes).eq('user_id', session!.user.id);
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['profile'] }),
+    onSuccess: (_data, changes) => {
+      // The nickname is also shown in member lists and next to comments.
+      if (changes.display_name !== undefined) {
+        queryClient.invalidateQueries({ queryKey: ['cookbook'] });
+        queryClient.invalidateQueries({ queryKey: ['comments'] });
+      }
+      return queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
   });
 }
 

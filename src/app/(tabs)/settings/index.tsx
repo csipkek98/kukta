@@ -8,6 +8,7 @@ import { TextPromptDialog } from '@/components/dialogs';
 import { InviteUserCard } from '@/components/invite-user-card';
 import { Screen } from '@/components/screen';
 import { SelectDialog } from '@/components/select-dialog';
+import { ValueEditDialog } from '@/components/value-edit-dialog';
 import { useAppUpdate } from '@/hooks/use-app-update';
 import {
   useAnswerInvite,
@@ -17,6 +18,7 @@ import {
   useUpdateProfile,
 } from '@/hooks/use-cookbook-admin';
 import { useCanInvite, useCookbooks, useIsAdmin, useIsReadOnly, useProfile } from '@/hooks/use-cookbooks';
+import { nicknameOf } from '@/hooks/use-nickname';
 import { useI18n } from '@/i18n/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -39,10 +41,12 @@ export default function SettingsScreen() {
 
   const [picker, setPicker] = useState<'cookbook' | 'language' | null>(null);
   const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [createKey, setCreateKey] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
 
   const list = cookbooks.data ?? [];
+  const nickname = nicknameOf(profile.data?.display_name, session?.user.email);
   const defaultCookbook = list.find((c) => c.id === profile.data?.default_cookbook_id);
 
   const saveProfile = async (changes: Parameters<typeof updateProfile.mutateAsync>[0]) => {
@@ -104,6 +108,15 @@ export default function SettingsScreen() {
 
       <Card mode="outlined">
         <List.Section>
+          <List.Item
+            title={t('nickname.label')}
+            description={nickname}
+            left={(p) => <List.Icon {...p} icon="account-outline" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => setRenaming(true)}
+            disabled={readOnly || !profile.data}
+          />
+          <Divider />
           <List.Item
             title={t('settings.default_cookbook')}
             description={defaultCookbook?.name ?? '–'}
@@ -178,6 +191,21 @@ export default function SettingsScreen() {
         </Card.Actions>
       </Card>
 
+      {renaming && (
+        <ValueEditDialog
+          visible
+          title={t('nickname.label')}
+          label={t('nickname.label')}
+          initialValue={nickname}
+          validate={(value) => (value.trim() ? null : t('nickname.required'))}
+          busy={updateProfile.isPending}
+          onSubmit={async (value) => {
+            await saveProfile({ display_name: value.trim(), nickname_chosen: true });
+            setRenaming(false);
+          }}
+          onDismiss={() => setRenaming(false)}
+        />
+      )}
       <SelectDialog
         visible={picker === 'cookbook'}
         title={t('settings.choose_default')}

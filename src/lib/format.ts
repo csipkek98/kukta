@@ -58,3 +58,25 @@ export function formatIngredient(
   const main = [amount, ingredient.name].filter(Boolean).join(' ');
   return ingredient.note ? `${main} (${ingredient.note})` : main;
 }
+
+export type AgeUnit = 'now' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const AGE_UNITS: [AgeUnit, number][] = [
+  ['year', 365 * DAY],
+  ['month', 30 * DAY],
+  ['week', 7 * DAY],
+  ['day', DAY],
+  ['hour', 60 * MINUTE],
+  ['minute', MINUTE],
+];
+
+/** How old something is, in the largest whole unit; 'now' under a minute (or with a slow device clock). */
+export function age(createdAt: string, now: number): { unit: AgeUnit; count: number } {
+  const elapsed = now - Date.parse(createdAt);
+  for (const [unit, size] of AGE_UNITS) {
+    if (elapsed >= size) return { unit, count: Math.floor(elapsed / size) };
+  }
+  return { unit: 'now', count: 0 };
+}

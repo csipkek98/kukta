@@ -17,6 +17,7 @@ import {
 
 import { AddToCartButton } from '@/components/add-to-cart-button';
 import { Chip } from '@/components/chip';
+import { RecipeComments } from '@/components/recipe-comments';
 import { photoStyle, RecipeImage } from '@/components/recipe-image';
 import { Screen } from '@/components/screen';
 import { useActiveCookbook } from '@/hooks/use-active-cookbook';
@@ -74,7 +75,8 @@ export default function RecipeScreen() {
   const courseLabel = labelOf(r.course_type_id);
   const base = r.servings != null && r.servings > 0 ? r.servings : null;
   const servings = base != null ? (wanted ?? base) : null;
-  const editable = canEdit(cookbooks.find((c) => c.id === r.cookbook_id)?.role);
+  const role = cookbooks.find((c) => c.id === r.cookbook_id)?.role;
+  const editable = canEdit(role);
 
   return (
     <Screen>
@@ -203,6 +205,8 @@ export default function RecipeScreen() {
           <Text variant="bodyLarge">{r.instructions}</Text>
         </Section>
       )}
+
+      <RecipeComments key={r.id} recipeId={r.id} isOwner={role === 'owner'} />
 
       <Portal>
         <Dialog visible={confirming} onDismiss={() => !deleteRecipe.isPending && setConfirming(false)}>
